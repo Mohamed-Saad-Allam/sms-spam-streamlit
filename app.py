@@ -268,7 +268,7 @@ header[data-testid="stHeader"] [data-testid="stToolbar"]{color:#8b949e;}
 
 /* search panel: text box with the model picker and settings inside it */
 /* the input lives in a bar fixed to the bottom of the screen, above the host badge */
-.st-key-panel{position:fixed;left:0;right:0;bottom:56px;z-index:99997;width:auto;max-width:none;margin:0;
+.st-key-panel{position:fixed;left:0;right:0;bottom:84px;z-index:99997;width:auto;max-width:none;margin:0;
   padding:14px 3vw 12px;background:linear-gradient(180deg,rgba(0,0,0,0) 0%,#000 16%,#000 100%);}
 .st-key-panel>div{width:100%;max-width:1040px;margin:0 auto;}
 /* the cloud "Fork" button and GitHub icon are not part of this app */
@@ -288,7 +288,11 @@ header[data-testid="stHeader"] [data-testid="stToolbar"]{color:#8b949e;}
 .st-key-sendbtn button{width:40px!important;min-width:40px!important;height:40px!important;border-radius:50%!important;
   padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;}
 .st-key-sendbtn button p{display:none!important;}
-.st-key-sendbtn button [data-testid="stIconMaterial"]{font-size:20px!important;margin:0!important;}
+.st-key-sendbtn button [data-testid="stIconMaterial"]{display:none!important;}
+/* the arrow is drawn, not typed, so it stays centred inside the circle */
+.st-key-sendbtn button[data-testid="stBaseButton-primary"]{background-color:var(--green)!important;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23081407' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4.5 12h13M11.5 5.5l6.5 6.5-6.5 6.5'/></svg>")!important;
+  background-repeat:no-repeat!important;background-position:center center!important;background-size:19px 19px!important;}
 .st-key-controls [data-testid="stSelectbox"] .react-aria-ComboBox>div[role="group"]{background:#4a5058!important;border:0!important;border-radius:9px!important;height:40px!important;min-height:40px!important;box-shadow:none!important;}
 .st-key-controls [data-testid="stSelectbox"] input{color:#f1f5f9!important;font-weight:600;font-size:14px;}
 .st-key-controls [data-testid="stSelectbox"] button{color:#e8eef4!important;}
@@ -413,7 +417,7 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 /* ---- prediction page: content sits lower, page never scrolls ---- */
 /* only the prediction panel is locked to the screen; the other tabs scroll normally */
 [role="tabpanel"]:has(.st-key-panel){overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none;}
-[role="tabpanel"]:has(.st-key-panel){display:flex;flex-direction:column;justify-content:flex-start;height:auto;min-height:calc(100vh - 174px);min-height:calc(100dvh - 174px);padding-top:18px;padding-bottom:190px;}
+[role="tabpanel"]:has(.st-key-panel){display:flex;flex-direction:column;justify-content:flex-start;height:auto;min-height:calc(100vh - 174px);min-height:calc(100dvh - 174px);padding-top:18px;padding-bottom:214px;}
 [role="tabpanel"]:has(.st-key-panel)>div{flex:0 0 auto!important;}
 [role="tabpanel"]:has(.st-key-panel){gap:0!important;}
 [role="tabpanel"]:has(.st-key-panel)>div{gap:0!important;}
@@ -477,10 +481,11 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
   .stTabs [data-testid="stTab"]{height:46px;padding:0 3px;}
   .stTabs [data-testid="stTab"] p{font-size:10.5px;letter-spacing:-.1px;}
   .block-container{padding-top:112px!important;padding-left:14px;padding-right:14px;}
-  [role="tabpanel"]:has(.st-key-panel){height:auto;min-height:calc(100dvh - 160px);padding-top:12px;padding-bottom:220px;}
+  [role="tabpanel"]:has(.st-key-panel){height:auto;min-height:calc(100dvh - 160px);padding-top:12px;padding-bottom:252px;}
   [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox{margin-bottom:12px;}
   [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox:not(:has(.result)):not(:has([data-testid="stAlert"])) .stMarkdown{min-height:120px;}
   [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox .slot{font-size:12.5px;}
+  .st-key-panel{bottom:70px!important;}
   .st-key-panel [data-testid="stTextAreaRootElement"]{height:152px!important;min-height:152px!important;max-height:152px!important;padding:6px 10px 62px!important;}
   .st-key-panel [data-testid="stTextAreaRootElement"] textarea{height:90px!important;min-height:90px!important;font-size:15px!important;}
   .st-key-controls{left:calc(3vw + 10px);right:calc(3vw + 82px);bottom:18px;width:auto;}
