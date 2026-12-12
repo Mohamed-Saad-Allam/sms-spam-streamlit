@@ -32,9 +32,6 @@ DATA_CSV = os.path.join(BASE_DIR, "data", "data_set_clean.csv")
 SPLIT_NPZ = os.path.join(BASE_DIR, "data", "common_split_indices.npz")
 RAW_CSV = os.path.join(BASE_DIR, "data", "SMSSpamCollection")
 VECTORIZER_PATH = os.path.join(BASE_DIR, "artifacts", "tfidf_vectorizer.pkl")
-TEST_RESULTS_CSV = os.path.join(BASE_DIR, "artifacts", "model_comparison", "test_results.csv")
-FP_EXAMPLES = os.path.join(BASE_DIR, "artifacts", "model_comparison", "fp_examples.csv")
-FN_EXAMPLES = os.path.join(BASE_DIR, "artifacts", "model_comparison", "fn_examples.csv")
 BEST_MODEL_PATH = os.path.join(BASE_DIR, "artifacts", "model", "best_model.pkl")
 MODEL_DIRS = [
     os.path.join(BASE_DIR, "models"),
@@ -204,12 +201,6 @@ def load_probability_models():
 @st.cache_data(show_spinner="Reading the task 3 results...")
 def task3_results():
     """Model comparison exactly as measured in the task 3 run (same fixed split and TF-IDF)."""
-    if os.path.exists(TEST_RESULTS_CSV):
-        frame = pd.read_csv(TEST_RESULTS_CSV, index_col=0)
-        frame["Precision"] = frame["TP"] / (frame["TP"] + frame["FP"])
-        frame["F1"] = 2 * frame["TP"] / (2 * frame["TP"] + frame["FP"] + frame["FN"])
-        frame = frame[["TP", "FP", "TN", "FN", "Sensitivity", "Specificity", "Precision", "F1", "Accuracy", "ROC-AUC"]]
-        return frame.sort_values("Sensitivity", ascending=False).round(4)
     return TEST_TABLE.copy()
 
 
@@ -548,18 +539,31 @@ def table_html(frame):
     return frame.to_html(classes="tbl", border=0, float_format=lambda value: f"{value:.4f}")
 
 
+# The 16 misclassified messages of the task 3 run (3 false positives, 13 false negatives),
+# embedded here so the app never reads a comparison file at run time.
+MISCLASSIFIED = [
+    {"message": 'free nowcan call', "actual": 0, "predicted": 1, "tag": 'FP'},
+    {"message": 'text doesnt reply let know log', "actual": 0, "predicted": 1, "tag": 'FP'},
+    {"message": 'road cant txt', "actual": 0, "predicted": 1, "tag": 'FP'},
+    {"message": 'check choose babe videos smsshsexnetun fgkslpopw fgkslpo', "actual": 1, "predicted": 0, "tag": 'FN'},
+    {"message": 'recieve tone within next 24hrs terms conditions please see channel u teletext pg 750', "actual": 1, "predicted": 0, "tag": 'FN'},
+    {"message": 'babe u want dont u baby im nasty thing 4 filthyguys fancy rude time sexy bitch go slo n hard txt xxx slo4msgs', "actual": 1, "predicted": 0, "tag": 'FN'},
+    {"message": 'missed call alert numbers called left no message 07008009200', "actual": 1, "predicted": 0, "tag": 'FN'},
+    {"message": 'datingi two started sent text talk sport radio last week connection think coincidence', "actual": 1, "predicted": 0, "tag": 'FN'},
+    {"message": 'ringtoneking 84484', "actual": 1, "predicted": 0, "tag": 'FN'},
+    {"message": 'hi lucy hubby meetins day fri b alone hotel u fancy cumin pls leave msg 2day 09099726395 lucy x calls£1minmobsmorelkpobox177hp51fl', "actual": 1, "predicted": 0, "tag": 'FN'},
+    {"message": 'simpsons movie released july 2007 name band died start film agreen day bblue day cred day send b c', "actual": 1, "predicted": 0, "tag": 'FN'},
+    {"message": 'accordingly repeat text word ok mobile phone send', "actual": 1, "predicted": 0, "tag": 'FN'},
+    {"message": 'latest news police station toilet stolen cops nothing go', "actual": 1, "predicted": 0, "tag": 'FN'},
+    {"message": 'hi ur lookin 4 saucy daytime fun wiv busty married woman free next week chat 2 sort time 09099726429 janinexx calls£1minmobsmorelkpobox177hp51fl', "actual": 1, "predicted": 0, "tag": 'FN'},
+    {"message": 'u get 2 phone wanna chat 2 set meet call 09096102316 u cum 2moro luv jane xx calls£1minmoremobsemspobox45po139wa', "actual": 1, "predicted": 0, "tag": 'FN'},
+    {"message": 'sms ac sun0819 posts helloyou seem cool wanted say hi hi stop send stop 62468', "actual": 1, "predicted": 0, "tag": 'FN'},
+]
+
 @st.cache_data(show_spinner=False)
 def error_examples_html(limit=8):
     """The misclassified messages of the task 3 run, with the model score recomputed now."""
-    frames = []
-    for path, tag in ((FP_EXAMPLES, "FP"), (FN_EXAMPLES, "FN")):
-        if os.path.exists(path):
-            frame = pd.read_csv(path)
-            frame["tag"] = tag
-            frames.append(frame)
-    if not frames:
-        return None
-    table = pd.concat(frames, ignore_index=True)
+    table = pd.DataFrame(MISCLASSIFIED)
     model = joblib.load(BEST_MODEL_PATH)
     table["score"] = model.decision_function(vectorizer.transform(table["message"].astype(str)))
     rows = []
@@ -1102,7 +1106,7 @@ with project_tab:
         '<div class="card"><h3>Model comparison</h3>'
         + table_html(results[["TP", "FP", "TN", "FN", "Sensitivity", "Specificity", "Precision", "F1", "Accuracy", "ROC-AUC"]])
         + f'<div class="note">Same numbers as the Comparisons tab: the task 3 run on the {len(y_test)} held-out test messages '
-          f'of the fixed split (artifacts/model_comparison/test_results.csv). The saved model files are used for the '
+          f'of the fixed split (values embedded in app.py from the task 3 run). The saved model files are used for the '
           f'prediction in the Prediction tab, not for scoring here.</div>'
         + '</div>',
         unsafe_allow_html=True)
@@ -1158,7 +1162,7 @@ with comparisons_tab:
     st.markdown(card(
         "Individual models on the test split (task 2 baselines + task 3 models)",
         table_html(TEST_TABLE),
-        f"Source: task 3 run, artifacts/model_comparison/test_results.csv (fixed split, {len(y_test)} test messages). "
+        f"Source: the task 3 run, values embedded in app.py (fixed split, {len(y_test)} test messages). "
         f"The three task 2 baselines (MultinomialNB, LogisticRegression, LinearSVC) reproduce here exactly. "
         f"Precision and F1 are computed from the counts. Highest sensitivity: {best_test}."
     ), unsafe_allow_html=True)
@@ -1167,14 +1171,14 @@ with comparisons_tab:
     st.markdown(card(
         "5-fold stratified cross-validation on the training split",
         table_html(CV_TABLE),
-        f"Source: artifacts/model_comparison/cv_results.csv. Metric is recall on the spam class, which is the sensitivity. Highest: {best_cv}."
+        f"Source: the task 3 run, values embedded in app.py. Metric is recall on the spam class, which is the sensitivity. Highest: {best_cv}."
     ), unsafe_allow_html=True)
 
     best_c = GRID_TABLE["CV ROC-AUC"].idxmax()
     st.markdown(card(
         "Grid search on C for LinearSVC",
         table_html(GRID_TABLE),
-        f"Source: artifacts/model_comparison/grid_search_C.csv. The cross-validation ran on the training split only, "
+        f"Source: the task 3 run, values embedded in app.py. The cross-validation ran on the training split only, "
         f"the test split was never used to pick C. Best C: {best_c:g} with CV ROC-AUC {GRID_TABLE.loc[best_c, 'CV ROC-AUC']:.4f}."
     ), unsafe_allow_html=True)
 
@@ -1194,7 +1198,7 @@ with comparisons_tab:
         st.markdown(card(
             "Misclassified messages (false positives and false negatives)",
             examples,
-            "Source: artifacts/model_comparison/fp_examples.csv and fn_examples.csv, written by the task 3 run on the fixed split. "
+            "Source: the task 3 run on the fixed split, values embedded in app.py. "
             "The score is the LinearSVC decision value recomputed now from artifacts/model/best_model.pkl, and its sign matches "
             "the recorded prediction on all 16 rows. The example files carry no probability column, so the score is shown instead."
         ), unsafe_allow_html=True)
@@ -1203,7 +1207,7 @@ with comparisons_tab:
     st.markdown(card(
         "Train vs test (overfitting)",
         table_html(TRAIN_TEST_TABLE),
-        f"Source: artifacts/model_comparison/train_vs_test.csv. Largest sensitivity gap: {widest} "
+        f"Source: the task 3 run, values embedded in app.py. Largest sensitivity gap: {widest} "
         f"({TRAIN_TEST_TABLE.loc[widest, 'Sensitivity Gap']:.4f}), the model that memorises the training set the most."
     ), unsafe_allow_html=True)
 
@@ -1211,7 +1215,7 @@ with comparisons_tab:
     st.markdown(card(
         "Ensembles",
         table_html(ENSEMBLE_TABLE),
-        f"Source: artifacts/model_comparison/ensemble_results.csv. Voting is soft voting over MultinomialNB, LogisticRegression "
+        f"Source: the task 3 run, values embedded in app.py. Voting is soft voting over MultinomialNB, LogisticRegression "
         f"and RandomForest, Stacking uses LogisticRegression as the meta model, Bagging wraps DecisionTree. "
         f"Highest sensitivity: {best_ens}."
     ), unsafe_allow_html=True)
