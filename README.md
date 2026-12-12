@@ -1,15 +1,114 @@
-# SMS Spam Detector (Streamlit)
+# SMS Spam Detection
 
-Live demo of the SMS spam/ham classifier from the Machine Learning project.
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-app-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![scikit-learn](https://img.shields.io/badge/scikit--learn-1.x-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
+[![Live app](https://img.shields.io/badge/Live%20app-streamlit.app-22c55e?logo=streamlit&logoColor=white)](https://spam-detecting.streamlit.app/)
 
-- Model: LinearSVC on TF-IDF (unigram, 8242 features), trained on the cleaned UCI SMS Spam Collection.
-- Split: fixed 80/20 stratified split (4132 train / 1034 test), shared through `data/common_split_indices.npz`.
-- Threshold: 0.4 (best F1 on the validation sweep); the slider in the app changes it live.
-- Confidence: `predict_proba` from a calibrated copy of the saved LinearSVC (5-fold sigmoid), fitted on the training split when the app loads.
+A spam / ham classifier for SMS messages, built with scikit-learn and served as a Streamlit app.
+Six models are compared on one fixed split, the best one is calibrated and shipped, and every number
+the app shows comes from that run.
 
-Tabs:
-1. **Prediction** - paste a message, pick the model and the threshold, press scan now.
-2. **Data & preprocessing** - dataset facts, cleaning steps, class balance.
-3. **Comparisons** - every comparison table from the project runs (task 1 dataset/split, task 3 model comparison, ensembles, train vs test, threshold sweep, GridSearch on C).
+## Table of contents
 
-Every number is computed at run time from the saved project files (`data/`, `artifacts/`); nothing is hard-coded.
+- [Data](#data)
+- [Results](#results)
+- [Chosen model](#chosen-model)
+- [How to run](#how-to-run)
+- [Project structure](#project-structure)
+- [Links](#links)
+
+## Data
+
+UCI SMS Spam Collection, dataset 228: <https://archive.ics.uci.edu/dataset/228/sms+spam+collection>
+
+| Step | Rows |
+| --- | --- |
+| Raw messages in `data/SMSSpamCollection` | 5572 |
+| Duplicate rows removed | 403 |
+| Cleaned messages used | 5166 (4513 ham / 653 spam) |
+| Train / test split (stratified, fixed indices) | 4132 / 1034 |
+
+Duplicates are removed before the split, so the same message can never sit on both sides.
+The split is stored in `data/common_split_indices.npz` and reused by every experiment.
+
+**Cleaning:** lowercase, strip ASCII punctuation, drop English stopwords except `not`, `no`, `nor`.
+**Features:** TF-IDF, 8242 features.
+
+## Results
+
+All six models trained and scored on the same 1034 test messages of the fixed split.
+Spam is the positive class.
+
+| Model | TP | FP | TN | FN | Sensitivity | Specificity | Precision | F1 | Accuracy | ROC-AUC |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **LinearSVC** | 118 | 3 | 900 | 13 | **0.9008** | 0.9967 | 0.9752 | **0.9365** | **0.9845** | **0.9936** |
+| RandomForest | 108 | 1 | 902 | 23 | 0.8244 | 0.9989 | 0.9908 | 0.9000 | 0.9768 | 0.9857 |
+| MultinomialNB | 98 | 0 | 903 | 33 | 0.7481 | 1.0000 | 1.0000 | 0.8559 | 0.9681 | 0.9813 |
+| DecisionTree | 90 | 27 | 876 | 41 | 0.6870 | 0.9701 | 0.7692 | 0.7258 | 0.9342 | 0.8286 |
+| LogisticRegression | 85 | 4 | 899 | 46 | 0.6489 | 0.9956 | 0.9551 | 0.7727 | 0.9516 | 0.9913 |
+| KNN | 79 | 0 | 903 | 52 | 0.6031 | 1.0000 | 1.0000 | 0.7524 | 0.9497 | 0.9444 |
+
+Also measured on the same split: soft voting, stacking and bagging ensembles (best sensitivity
+0.9084, stacking), a grid search over `C`, a threshold sweep from 0.1 to 0.9, and train vs test gaps
+for every model. Those tables live in the app's Comparisons tab.
+
+## Chosen model
+
+**LinearSVC on TF-IDF**, calibrated with `CalibratedClassifierCV` so the app can show a probability,
+with a decision threshold of **0.40**.
+
+It is first on accuracy (0.9845), sensitivity (0.9008), F1 (0.9365) and ROC-AUC (0.9936).
+MultinomialNB and KNN reach a perfect specificity and precision of 1.0000, but they miss far more spam
+(33 and 52 false negatives against 13), and a missed spam is the expensive mistake here.
+0.40 is the threshold with the highest F1 on the sweep (0.9466, at sensitivity 0.9466 and
+specificity 0.9922).
+
+## How to run
+
+```bash
+git clone https://github.com/Mohamed-Saad-Allam/sms-spam-streamlit.git
+cd sms-spam-streamlit
+
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+The app opens on <http://localhost:8501>.
+
+## Project structure
+
+```
+sms-spam-streamlit/
+├── app.py                      # the Streamlit app, 5 tabs
+├── requirements.txt
+├── .streamlit/
+│   └── config.toml             # dark theme
+├── data/
+│   ├── SMSSpamCollection       # raw UCI file
+│   ├── data_set_clean.csv      # cleaned dataset used by the app
+│   └── common_split_indices.npz# fixed train/test indices
+├── artifacts/
+│   ├── tfidf_vectorizer.pkl    # fitted TF-IDF vectorizer
+│   └── model/
+│       └── best_model.pkl      # saved LinearSVC
+└── docs/
+    └── screenshots/
+```
+
+The app reads `data/` and `artifacts/` and computes the prediction live. The comparison tables and
+the curves are stored inside `app.py` as constants taken from the project runs.
+
+## Links
+
+- **Live app:** <https://spam-detecting.streamlit.app/>
+- **Project folder** (notebooks, data, artifacts): <https://drive.google.com/drive/folders/1NnSOC7TLNLjuupZfNc_DKjdUT9HHqhjo>
+
+## License
+
+Released under the MIT License. See [LICENSE](LICENSE).
+
+---
+
+Machine Learning course project, 2026.
