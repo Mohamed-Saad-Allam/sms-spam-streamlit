@@ -1,7 +1,0 @@
-Model,CV Sensitivity (recall)
-MultinomialNB,0.6071
-LogisticRegression,0.479
-LinearSVC,0.7911
-DecisionTree,0.7623
-RandomForest,0.7279
-KNN,0.5575
