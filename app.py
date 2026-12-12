@@ -239,6 +239,8 @@ CSS = """
 .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"]{background:var(--bg);color:var(--text);}
 /* the browser canvas stays black too, so no white strip under the app when the phone keyboard opens */
 html,body{background:#000!important;color-scheme:dark;overscroll-behavior:none;}
+html,body{overflow-x:hidden!important;max-width:100vw;}
+.brand{max-width:calc(100vw - 90px);}
 header[data-testid="stHeader"], [data-testid="stDecoration"], [data-testid="stToolbar"], main, .block-container, [data-testid="stMainBlockContainer"]{border:0!important;border-top:0!important;border-bottom:0!important;box-shadow:none!important;}
 .block-container{padding-top:78px;padding-bottom:40px;max-width:100%;padding-left:26px;padding-right:26px;}
 html, body, [class*="css"]{font-family:'Inter','Segoe UI',system-ui,sans-serif;}
@@ -283,7 +285,10 @@ header[data-testid="stHeader"] [data-testid="stToolbar"]{color:#8b949e;}
 .st-key-panel [data-testid="stTextAreaRootElement"] textarea::placeholder{color:#d5dbe2!important;}
 .st-key-controls{position:absolute;right:calc(max(0px, (100vw - 1040px) / 2) + 78px);bottom:26px;width:250px;height:40px;z-index:5;}
 /* the send arrow sits inside the box, on the right */
-.st-key-sendbtn{position:absolute;right:calc(max(0px, (100vw - 1040px) / 2) + 14px);bottom:26px;width:40px;height:40px;z-index:9;}
+.st-key-sendbtn{position:absolute;right:calc(max(0px, (100vw - 1040px) / 2) + 14px);bottom:26px;width:40px;height:40px;z-index:9;
+  pointer-events:none!important;}
+.st-key-sendbtn [data-testid="stButton"]{pointer-events:none!important;}
+.st-key-sendbtn button{pointer-events:auto!important;}
 .st-key-sendbtn [data-testid="stButton"]{width:40px!important;}
 .st-key-sendbtn button{width:40px!important;min-width:40px!important;height:40px!important;border-radius:50%!important;
   padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;}
@@ -426,8 +431,16 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 /* ---- settings button: always drawn gear, no text glyph ---- */
 .st-key-controls [data-testid="stPopover"] button{
   background:#4a5058 url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f1f5f9' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='3.4'/%3E%3Cpath d='M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1'/%3E%3C/svg%3E") center/17px 17px no-repeat!important;
-}
+
+  width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;display:block!important;}
 .st-key-controls [data-testid="stPopover"] button > div{visibility:hidden!important;}
+/* the gear keeps a 40x40 hit area on phones, where its inner wrappers collapse to zero */
+.st-key-controls [data-testid="stPopover"] > div,
+.st-key-controls [data-testid="stPopover"] > div > div,
+.st-key-controls [data-testid="stPopover"] span[data-testid="stTooltipHoverTarget"],
+.st-key-controls [data-testid="stPopover"] span[data-testid="stTooltipIcon"]{
+  width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;display:block!important;}
+.st-key-controls [data-testid="stPopoverButton"]{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;}
 
 /* ---- prediction page: content sits lower, page never scrolls ---- */
 /* only the prediction panel is locked to the screen; the other tabs scroll normally */
