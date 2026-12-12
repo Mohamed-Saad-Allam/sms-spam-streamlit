@@ -867,6 +867,36 @@ load_seconds = time.time() - started
 st.markdown(CSS, unsafe_allow_html=True)
 st.markdown(HEADER_HTML, unsafe_allow_html=True)
 
+# The app is served inside Streamlit Cloud's wrapper page, and that page has a transparent body and a
+# white theme-color. On a phone, when the keyboard opens, the strip the browser exposes under the wrapper
+# (between the app and the keyboard) is painted with that white. Paint the host page dark instead, so no
+# white band can show. Guarded: on a cross-origin host, or when the app runs on its own, it does nothing.
+HOST_CANVAS_JS = """
+<script>
+(function () {
+  function paint() {
+    try {
+      var t = window.top;
+      var html = t.document.documentElement;
+      html.style.backgroundColor = "#000000";
+      html.style.colorScheme = "dark";
+      if (t.document.body) { t.document.body.style.backgroundColor = "#000000"; }
+      var meta = t.document.querySelector('meta[name="theme-color"]');
+      if (meta && String(meta.getAttribute("content") || "").toUpperCase() !== "#000000") {
+        meta.setAttribute("content", "#000000");
+      }
+    } catch (e) { /* cross-origin host: nothing to repaint */ }
+  }
+  paint();
+  [200, 800, 2000].forEach(function (delay) { setTimeout(paint, delay); });
+  window.addEventListener("resize", paint);
+  try {
+    if (window.top.visualViewport) { window.top.visualViewport.addEventListener("resize", paint); }
+  } catch (e) {}
+})();
+</script>
+"""
+
 # The model picker is a choice, not a text field: keep the combo box readable but not typeable.
 MODEL_LOCK_JS = """
 <script>
@@ -1019,7 +1049,7 @@ POPOVER_JS = """
 </script>
 """
 
-components.html(MODEL_LOCK_JS + GAUGE_JS + POPOVER_JS, height=0)
+components.html(HOST_CANVAS_JS + MODEL_LOCK_JS + GAUGE_JS + POPOVER_JS, height=0)
 
 if not models:
     st.error("No saved models found. Put the .pkl files in models/ or artifacts/model/ and reload the page.")
