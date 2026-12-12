@@ -309,16 +309,20 @@ header[data-testid="stHeader"] [data-testid="stToolbar"]{color:#8b949e;}
 .st-key-resultbox{width:var(--boxw);max-width:1040px;margin:0 auto;}
 .result{position:relative;top:-16px;max-width:none;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 24px 20px;}
 /* the card and the page pick up a faint tint from the verdict: red for spam, green for ham */
-.result.spam{background:#1c1013!important;border-color:rgba(248,113,113,.30)!important;}
-.result.ham{background:#0b1611!important;border-color:rgba(34,197,94,.28)!important;}
+.result.spam{background:#2b1116!important;border-color:rgba(248,113,113,.50)!important;}
+.result.ham{background:#0c2417!important;border-color:rgba(34,197,94,.50)!important;}
+/* a coloured strip on top of the card so the verdict reads before the text does */
+.result::before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:3px;border-radius:16px 16px 0 0;}
+.result.spam::before{background:linear-gradient(90deg,#ef4444,#f87171);}
+.result.ham::before{background:linear-gradient(90deg,#16a34a,#22c55e);}
 html:has(.result.spam), body:has(.result.spam), body:has(.result.spam) [data-testid="stApp"],
 body:has(.result.spam) [data-testid="stAppViewContainer"], body:has(.result.spam) [data-testid="stMain"],
-body:has(.result.spam) .topbar, body:has(.result.spam) header[data-testid="stHeader"]{background:#140a0c!important;}
+body:has(.result.spam) .topbar, body:has(.result.spam) header[data-testid="stHeader"]{background:#200b10!important;}
 html:has(.result.ham), body:has(.result.ham), body:has(.result.ham) [data-testid="stApp"],
 body:has(.result.ham) [data-testid="stAppViewContainer"], body:has(.result.ham) [data-testid="stMain"],
-body:has(.result.ham) .topbar, body:has(.result.ham) header[data-testid="stHeader"]{background:#08120d!important;}
-body:has(.result.spam) .st-key-panel{background:linear-gradient(180deg,rgba(20,10,12,0) 0%,#140a0c 16%,#140a0c 100%)!important;}
-body:has(.result.ham) .st-key-panel{background:linear-gradient(180deg,rgba(8,18,13,0) 0%,#08120d 16%,#08120d 100%)!important;}
+body:has(.result.ham) .topbar, body:has(.result.ham) header[data-testid="stHeader"]{background:#071a10!important;}
+body:has(.result.spam) .st-key-panel{background:linear-gradient(180deg,rgba(32,11,16,0) 0%,#200b10 16%,#200b10 100%)!important;}
+body:has(.result.ham) .st-key-panel{background:linear-gradient(180deg,rgba(7,26,16,0) 0%,#071a10 16%,#071a10 100%)!important;}
 .result .top{display:flex;align-items:center;gap:26px;}
 .gaugewrap{flex:0 0 208px;width:208px;text-align:center;}
 .gauge{display:block;width:208px;height:auto;}
@@ -335,8 +339,8 @@ body:has(.result.ham) .st-key-panel{background:linear-gradient(180deg,rgba(8,18,
 .verdict{display:flex;align-items:center;gap:14px;margin-bottom:12px;}
 .thr{color:var(--muted);font-size:12.5px;}
 .chip{font-size:16px;font-weight:700;padding:6px 15px;border-radius:999px;letter-spacing:.2px;line-height:1.4;}
-.chip.spam{background:rgba(248,113,113,.14);color:#f87171;border:1px solid rgba(248,113,113,.3);}
-.chip.ham{background:var(--green-soft);color:var(--green);border:1px solid rgba(34,197,94,.3);}
+.chip.spam{background:rgba(248,113,113,.26);color:#fecaca;border:1px solid rgba(248,113,113,.55);}
+.chip.ham{background:rgba(34,197,94,.26);color:#bbf7d0;border:1px solid rgba(34,197,94,.55);}
 .result .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;}
 .st{background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:8px 11px;min-width:0;}
 .st b{display:block;font-size:17px;font-weight:700;color:#f3f7fa;line-height:1.3;}
