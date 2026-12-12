@@ -436,10 +436,12 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 .st-key-controls [data-testid="stPopover"] button > div{visibility:hidden!important;}
 /* the gear keeps a 40x40 hit area on phones, where its inner wrappers collapse to zero */
 .st-key-controls [data-testid="stPopover"] > div,
-.st-key-controls [data-testid="stPopover"] > div > div,
-.st-key-controls [data-testid="stPopover"] span[data-testid="stTooltipHoverTarget"],
-.st-key-controls [data-testid="stPopover"] span[data-testid="stTooltipIcon"]{
+.st-key-controls [data-testid="stPopover"] > div > div{
   width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;display:block!important;}
+.st-key-controls [data-testid="stPopover"] span[data-testid="stTooltipHoverTarget"]{
+  width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;display:block!important;}
+/* the gear's "Settings" tooltip is not needed and squeezes into the row */
+[data-testid="stTooltipContent"], [role="tooltip"]{display:none!important;}
 .st-key-controls [data-testid="stPopoverButton"]{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;}
 
 /* ---- prediction page: content sits lower, page never scrolls ---- */
