@@ -308,6 +308,17 @@ header[data-testid="stHeader"] [data-testid="stToolbar"]{color:#8b949e;}
 /* result */
 .st-key-resultbox{width:var(--boxw);max-width:1040px;margin:0 auto;}
 .result{position:relative;top:-16px;max-width:none;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 24px 20px;}
+/* the card and the page pick up a faint tint from the verdict: red for spam, green for ham */
+.result.spam{background:#1c1013!important;border-color:rgba(248,113,113,.30)!important;}
+.result.ham{background:#0b1611!important;border-color:rgba(34,197,94,.28)!important;}
+html:has(.result.spam), body:has(.result.spam), body:has(.result.spam) [data-testid="stApp"],
+body:has(.result.spam) [data-testid="stAppViewContainer"], body:has(.result.spam) [data-testid="stMain"],
+body:has(.result.spam) .topbar, body:has(.result.spam) header[data-testid="stHeader"]{background:#140a0c!important;}
+html:has(.result.ham), body:has(.result.ham), body:has(.result.ham) [data-testid="stApp"],
+body:has(.result.ham) [data-testid="stAppViewContainer"], body:has(.result.ham) [data-testid="stMain"],
+body:has(.result.ham) .topbar, body:has(.result.ham) header[data-testid="stHeader"]{background:#08120d!important;}
+body:has(.result.spam) .st-key-panel{background:linear-gradient(180deg,rgba(20,10,12,0) 0%,#140a0c 16%,#140a0c 100%)!important;}
+body:has(.result.ham) .st-key-panel{background:linear-gradient(180deg,rgba(8,18,13,0) 0%,#08120d 16%,#08120d 100%)!important;}
 .result .top{display:flex;align-items:center;gap:26px;}
 .gaugewrap{flex:0 0 208px;width:208px;text-align:center;}
 .gauge{display:block;width:208px;height:auto;}
