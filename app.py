@@ -271,6 +271,8 @@ header[data-testid="stHeader"] [data-testid="stToolbar"]{color:#8b949e;}
 .st-key-panel{position:fixed;left:0;right:0;bottom:56px;z-index:99997;width:auto;max-width:none;margin:0;
   padding:14px 3vw 12px;background:linear-gradient(180deg,rgba(0,0,0,0) 0%,#000 16%,#000 100%);}
 .st-key-panel>div{width:100%;max-width:1040px;margin:0 auto;}
+/* the cloud "Fork" button and GitHub icon are not part of this app */
+.stToolbarActions{display:none!important;}
 .st-key-panel [data-testid="stTextArea"],
 .st-key-panel [data-testid="stTextAreaRootElement"],
 .st-key-panel [data-testid="stTextAreaRootElement"] *{background-color:transparent!important;background-image:none!important;box-shadow:none!important;}
@@ -279,7 +281,7 @@ header[data-testid="stHeader"] [data-testid="stToolbar"]{color:#8b949e;}
 .st-key-panel [data-testid="stTextAreaRootElement"]{background-color:#3f444a!important;border:1px solid #4d535b!important;border-radius:16px!important;height:116px!important;min-height:116px!important;max-height:116px!important;padding:6px 12px 44px!important;overflow:hidden!important;}
 .st-key-panel [data-testid="stTextAreaRootElement"] textarea{color:#f1f5f9!important;font-size:16px!important;line-height:1.6!important;padding:8px 8px!important;border:0!important;resize:none!important;height:60px!important;min-height:60px!important;caret-color:var(--green)!important;}
 .st-key-panel [data-testid="stTextAreaRootElement"] textarea::placeholder{color:#d5dbe2!important;}
-.st-key-controls{position:absolute;right:72px;bottom:12px;width:250px;height:40px;z-index:5;}
+.st-key-controls{position:absolute;right:calc(max(0px, (100vw - 1040px) / 2) + 78px);bottom:12px;width:250px;height:40px;z-index:5;}
 /* the send arrow sits inside the box, on the right */
 .st-key-sendbtn{position:absolute;right:calc(max(0px, (100vw - 1040px) / 2) + 22px);bottom:12px;width:40px;height:40px;z-index:9;}
 .st-key-sendbtn [data-testid="stButton"]{width:40px!important;}
@@ -479,11 +481,12 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
   [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox{margin-bottom:12px;}
   [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox:not(:has(.result)):not(:has([data-testid="stAlert"])) .stMarkdown{min-height:120px;}
   [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox .slot{font-size:12.5px;}
-  .st-key-panel [data-testid="stTextAreaRootElement"]{height:152px!important;min-height:152px!important;max-height:152px!important;padding:6px 10px 56px!important;}
+  .st-key-panel [data-testid="stTextAreaRootElement"]{height:152px!important;min-height:152px!important;max-height:152px!important;padding:6px 10px 62px!important;}
   .st-key-panel [data-testid="stTextAreaRootElement"] textarea{height:90px!important;min-height:90px!important;font-size:15px!important;}
-  .st-key-controls{right:58px;bottom:10px;width:calc(100% - 70px);}
-  .st-key-controls [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:6px!important;align-items:center;}
-  .st-key-controls [data-testid="stColumn"]{width:auto!important;min-width:0!important;flex:1 1 auto!important;}
+  .st-key-controls{left:calc(3vw + 10px);right:calc(3vw + 82px);bottom:18px;width:auto;}
+  .st-key-controls [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:10px!important;align-items:center;justify-content:flex-start!important;width:100%!important;}
+  .st-key-controls [data-testid="stColumn"]{width:auto!important;min-width:0!important;flex:0 1 auto!important;}
+  .st-key-controls [data-testid="stColumn"]:first-child{flex:0 1 172px!important;max-width:172px!important;}
   .st-key-controls [data-testid="stColumn"]:last-child{flex:0 0 40px!important;}
   .st-key-controls [data-testid="stPopover"]{width:40px!important;}
 
