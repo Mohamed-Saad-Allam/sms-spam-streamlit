@@ -240,6 +240,10 @@ CSS = """
 /* the browser canvas stays black too, so no white strip under the app when the phone keyboard opens */
 html,body{background:#000!important;color-scheme:dark;overscroll-behavior:none;}
 html,body{overflow-x:hidden!important;max-width:100vw;}
+/* Streamlit scrolls inside its own <main>, not the body: pin that one too, so a wide table
+   can never slide the whole page sideways. Wide content scrolls inside its own box. */
+[data-testid="stMain"]{overflow-x:hidden!important;}
+[data-testid="stMainBlockContainer"],.block-container{max-width:100%!important;overflow-x:clip;}
 .brand{max-width:calc(100vw - 90px);}
 header[data-testid="stHeader"], [data-testid="stDecoration"], [data-testid="stToolbar"], main, .block-container, [data-testid="stMainBlockContainer"]{border:0!important;border-top:0!important;border-bottom:0!important;box-shadow:none!important;}
 .block-container{padding-top:78px;padding-bottom:40px;max-width:100%;padding-left:26px;padding-right:26px;}
@@ -406,6 +410,13 @@ table.tbl tr:hover td{background:#151b23;}
 table.tbl.err td.msg{max-width:560px;white-space:normal;line-height:1.5;color:#cbd5e1;}
 table.tbl.err td.num{font-variant-numeric:tabular-nums;color:#f3f7fa;font-weight:600;}
 table.tbl.err td{padding:9px 12px;vertical-align:top;}
+/* a wide table scrolls inside its own card: the page never moves sideways */
+.tblwrap{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#39424f transparent;}
+.tblwrap::-webkit-scrollbar{height:6px;}
+.tblwrap::-webkit-scrollbar-track{background:transparent;}
+.tblwrap::-webkit-scrollbar-thumb{background:#39424f;border-radius:3px;}
+.tblwrap table.tbl{width:100%;margin:0;}
 .ex{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;letter-spacing:.4px;}
 .ex.fp{background:rgba(248,113,113,.16);color:#f87171;}
 .ex.fn{background:rgba(250,204,21,.16);color:#facc15;}
@@ -552,6 +563,13 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
   .wchip{font-size:10.5px;padding:2px 6px;margin:0 3px 3px 0;}
   .stats{grid-template-columns:repeat(2,1fr);gap:10px;}
   .stat .v{font-size:22px;}
+  /* tables: tighter cells on a phone, and the box itself scrolls, never the page */
+  .tblwrap{margin:0 -2px;}
+  table.tbl{font-size:11.5px;}
+  table.tbl th{padding:6px 7px;font-size:9.5px;letter-spacing:.1px;}
+  table.tbl td{padding:6px 7px;}
+  table.tbl.err td{padding:7px 7px;}
+  table.tbl.err td.msg{max-width:190px;overflow-wrap:anywhere;}
 }
 </style>
 """
@@ -587,7 +605,9 @@ STEPS_HTML = """
 
 def table_html(frame):
     frame = frame.rename_axis(None)
-    return frame.to_html(classes="tbl", border=0, float_format=lambda value: f"{value:.4f}")
+    table = frame.to_html(classes="tbl", border=0, float_format=lambda value: f"{value:.4f}")
+    # the scroll box keeps a table wider than the phone inside its own card instead of moving the page
+    return f'<div class="tblwrap">{table}</div>' 
 
 
 # The 16 misclassified messages of the task 3 run (3 false positives, 13 false negatives),
@@ -628,7 +648,8 @@ def error_examples_html(limit=8):
         )
     head = ('<thead><tr><th>Type</th><th>Message</th><th>Actual</th>'
             '<th>Predicted</th><th>Model score</th></tr></thead>')
-    return '<table class="tbl err">' + head + "<tbody>" + "".join(rows) + "</tbody></table>"
+    return ('<div class="tblwrap"><table class="tbl err">' + head + "<tbody>" + "".join(rows)
+            + "</tbody></table></div>")
 
 
 # ---- Comparison tables from the task 3 run (same fixed split and TF-IDF) ----
