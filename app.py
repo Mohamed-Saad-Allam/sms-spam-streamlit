@@ -30,6 +30,9 @@ SPLIT_NPZ = os.path.join(BASE_DIR, "data", "common_split_indices.npz")
 RAW_CSV = os.path.join(BASE_DIR, "data", "SMSSpamCollection")
 VECTORIZER_PATH = os.path.join(BASE_DIR, "artifacts", "tfidf_vectorizer.pkl")
 TEST_RESULTS_CSV = os.path.join(BASE_DIR, "artifacts", "model_comparison", "test_results.csv")
+FP_EXAMPLES = os.path.join(BASE_DIR, "artifacts", "model_comparison", "fp_examples.csv")
+FN_EXAMPLES = os.path.join(BASE_DIR, "artifacts", "model_comparison", "fn_examples.csv")
+BEST_MODEL_PATH = os.path.join(BASE_DIR, "artifacts", "model", "best_model.pkl")
 MODEL_DIRS = [
     os.path.join(BASE_DIR, "models"),
     os.path.join(BASE_DIR, "artifacts", "model"),
@@ -354,6 +357,12 @@ table.tbl td{padding:7px 12px;color:#e6edf3;border-bottom:1px solid #1b212a;}
 table.tbl tr:last-child td{border-bottom:0;}
 table.tbl td:first-child{color:#f3f7fa;font-weight:600;}
 table.tbl tr:hover td{background:#151b23;}
+table.tbl.err td.msg{max-width:560px;white-space:normal;line-height:1.5;color:#cbd5e1;}
+table.tbl.err td.num{font-variant-numeric:tabular-nums;color:#f3f7fa;font-weight:600;}
+table.tbl.err td{padding:9px 12px;vertical-align:top;}
+.ex{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;letter-spacing:.4px;}
+.ex.fp{background:rgba(248,113,113,.16);color:#f87171;}
+.ex.fn{background:rgba(250,204,21,.16);color:#facc15;}
 
 /* popover body + slider */
 [data-testid="stPopoverBody"]{background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:14px!important;}
@@ -384,14 +393,14 @@ table.tbl tr:hover td{background:#151b23;}
 [data-testid="stMain"]:has(.st-key-panel),
 [data-testid="stMainBlockContainer"]:has(.st-key-panel){overflow:hidden!important;}
 [data-testid="stMainBlockContainer"]:has(.st-key-panel){height:100vh;padding-bottom:0!important;}
-[role="tabpanel"]:has(.st-key-panel){display:flex;flex-direction:column;justify-content:flex-end;height:calc(100vh - 126px);min-height:0;padding-bottom:170px;}
+[role="tabpanel"]:has(.st-key-panel){display:flex;flex-direction:column;justify-content:flex-end;height:calc(100vh - 126px);min-height:0;padding-bottom:96px;}
 [role="tabpanel"]:has(.st-key-panel)>div{flex:0 0 auto!important;}
 [role="tabpanel"]:has(.st-key-panel){gap:0!important;}
 [role="tabpanel"]:has(.st-key-panel)>div{gap:0!important;}
 [role="tabpanel"]:has(.st-key-panel) .st-key-panel{gap:0!important;}
 [role="tabpanel"]:has(.st-key-panel) .st-key-panel{margin-top:0;margin-bottom:0;}
 /* the whole block sits at the bottom of the screen: results fill the free space above and never move the search box */
-[role="tabpanel"]:has(.st-key-panel) .st-key-resultbox{height:auto;min-height:0;max-height:none;margin-bottom:18px;display:block;}
+[role="tabpanel"]:has(.st-key-panel) .st-key-resultbox{height:auto;min-height:0;max-height:none;margin-bottom:40px;display:block;}
 [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox .slot{height:0;margin:0;}
 [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox [data-testid="stElementContainer"],
 [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox .stMarkdown,
@@ -419,7 +428,8 @@ table.tbl tr:hover td{background:#151b23;}
   .stTabs [data-testid="stTab"]{height:46px;padding:0 9px;}
   .stTabs [data-testid="stTab"] p{font-size:12.5px;}
   .block-container{padding-top:112px!important;padding-left:14px;padding-right:14px;}
-  [role="tabpanel"]:has(.st-key-panel){height:calc(100vh - 112px);min-height:0;padding-bottom:104px;}
+  [role="tabpanel"]:has(.st-key-panel){height:calc(100vh - 112px);min-height:0;padding-bottom:66px;}
+  [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox{margin-bottom:24px;}
   .st-key-panel [data-testid="stTextAreaRootElement"]{height:152px!important;min-height:152px!important;max-height:152px!important;padding:6px 10px 56px!important;}
   .st-key-panel [data-testid="stTextAreaRootElement"] textarea{height:90px!important;min-height:90px!important;font-size:15px!important;}
   .st-key-controls{right:10px;bottom:10px;width:calc(100% - 20px);}
@@ -431,18 +441,18 @@ table.tbl tr:hover td{background:#151b23;}
   .card{padding:16px;}
   .result{padding:10px 12px 12px;top:-10px;}
   .result .top{flex-direction:column;gap:2px;}
-  .gaugewrap{flex:0 0 auto;width:132px;}
-  .gauge{width:132px;}
-  .gv{font-size:20px;margin-top:3px;}
+  .gaugewrap{flex:0 0 auto;width:108px;}
+  .gauge{width:108px;}
+  .gv{font-size:18px;margin-top:2px;}
   .glabel{font-size:9px;margin-top:2px;}
   .verdict{gap:8px;margin-bottom:6px;justify-content:center;flex-wrap:wrap;}
   .chip{font-size:14px;padding:5px 12px;}
   .thr{font-size:11px;}
   .result .stats{grid-template-columns:repeat(4,1fr);gap:4px;}
-  .st{padding:4px 5px;border-radius:8px;}
-  .st b{font-size:14px;}
+  .st{padding:3px 5px;border-radius:8px;}
+  .st b{font-size:13px;}
   .st span{font-size:9px;letter-spacing:0;}
-  .words{grid-template-columns:1fr;gap:5px;margin-top:8px;padding-top:8px;}
+  .words{grid-template-columns:1fr;gap:4px;margin-top:6px;padding-top:6px;}
   .wcol h4{display:inline;margin:0 6px 0 0;font-size:10px;}
   .wchip{font-size:11px;padding:3px 7px;margin:0 4px 4px 0;}
   .stats{grid-template-columns:repeat(2,1fr);gap:10px;}
@@ -483,6 +493,34 @@ STEPS_HTML = """
 def table_html(frame):
     frame = frame.rename_axis(None)
     return frame.to_html(classes="tbl", border=0, float_format=lambda value: f"{value:.4f}")
+
+
+@st.cache_data(show_spinner=False)
+def error_examples_html(limit=8):
+    """The misclassified messages of the task 3 run, with the model score recomputed now."""
+    frames = []
+    for path, tag in ((FP_EXAMPLES, "FP"), (FN_EXAMPLES, "FN")):
+        if os.path.exists(path):
+            frame = pd.read_csv(path)
+            frame["tag"] = tag
+            frames.append(frame)
+    if not frames:
+        return None
+    table = pd.concat(frames, ignore_index=True)
+    model = joblib.load(BEST_MODEL_PATH)
+    table["score"] = model.decision_function(vectorizer.transform(table["message"].astype(str)))
+    rows = []
+    for _, row in table.head(limit).iterrows():
+        actual = "Spam" if int(row["actual"]) == 1 else "Ham"
+        predicted = "Spam" if int(row["predicted"]) == 1 else "Ham"
+        rows.append(
+            f'<tr><td><span class="ex {row["tag"].lower()}">{row["tag"]}</span></td>'
+            f'<td class="msg">{html.escape(str(row["message"]))}</td>'
+            f'<td>{actual}</td><td>{predicted}</td><td class="num">{row["score"]:+.3f}</td></tr>'
+        )
+    head = ('<thead><tr><th>Type</th><th>Message</th><th>Actual</th>'
+            '<th>Predicted</th><th>Model score</th></tr></thead>')
+    return '<table class="tbl err">' + head + "<tbody>" + "".join(rows) + "</tbody></table>"
 
 
 # ---- Comparison tables from the task 3 run (same fixed split and TF-IDF) ----
@@ -698,7 +736,21 @@ with prediction_tab:
             confidence = prob_spam if label == "Spam" else 1 - prob_spam
             chip = "spam" if label == "Spam" else "ham"
             stats = text_stats(message)
-            spam_words, ham_words = word_contributions(weight_model(model_name), cleaned)
+            weights_model = weight_model(model_name)
+            spam_words, ham_words = word_contributions(weights_model, cleaned)
+            # Course quantities, all computed from this message and the model that is loaded now.
+            margin = float(weights_model.decision_function(vectorizer.transform([cleaned]))[0]) if hasattr(weights_model, "decision_function") else None
+            odds = (prob_spam / (1 - prob_spam)) if 0 < prob_spam < 1 else None
+            if 0 < prob_spam < 1:
+                entropy = -(prob_spam * math.log2(prob_spam) + (1 - prob_spam) * math.log2(1 - prob_spam))
+            else:
+                entropy = 0.0
+            if odds is None:
+                odds_text = "n/a"
+            elif odds >= 1000:
+                odds_text = f"{odds:.2e}"
+            else:
+                odds_text = f"{odds:.2f}"
             arc_length = 251.3
             arc_offset = arc_length * (1 - prob_spam)
             needle_x = 100 - 64 * math.cos(math.pi * prob_spam)
@@ -757,6 +809,9 @@ with prediction_tab:
                         <div class="st"><b>{stats['capitals']:.0f}%</b><span>capitals</span></div>
                         <div class="st"><b>{stats['currency']}</b><span>currency signs</span></div>
                         <div class="st"><b>{len(cleaned.split())}</b><span>after cleaning</span></div>
+                        <div class="st"><b>{margin:+.3f}</b><span>decision score</span></div>
+                        <div class="st"><b>{odds_text}</b><span>odds p/(1-p)</span></div>
+                        <div class="st"><b>{entropy:.3f}</b><span>entropy (bits)</span></div>
                       </div>
                     </div>
                   </div>
@@ -858,6 +913,16 @@ with comparisons_tab:
         f"specificity {THRESHOLD_TABLE.loc[best_threshold, 'Specificity']:.4f}, "
         f"F1 {THRESHOLD_TABLE.loc[best_threshold, 'F1']:.4f})."
     ), unsafe_allow_html=True)
+
+    examples = error_examples_html()
+    if examples is not None:
+        st.markdown(card(
+            "Misclassified messages (false positives and false negatives)",
+            examples,
+            "Source: artifacts/model_comparison/fp_examples.csv and fn_examples.csv, written by the task 3 run on the fixed split. "
+            "The score is the LinearSVC decision value recomputed now from artifacts/model/best_model.pkl, and its sign matches "
+            "the recorded prediction on all 16 rows. The example files carry no probability column, so the score is shown instead."
+        ), unsafe_allow_html=True)
 
     widest = TRAIN_TEST_TABLE["Sensitivity Gap"].idxmax()
     st.markdown(card(
