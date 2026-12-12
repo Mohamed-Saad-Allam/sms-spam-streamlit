@@ -389,11 +389,9 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 .st-key-controls [data-testid="stPopover"] button > div{visibility:hidden!important;}
 
 /* ---- prediction page: content sits lower, page never scrolls ---- */
-[data-testid="stAppViewContainer"]:has(.st-key-panel),
-[data-testid="stMain"]:has(.st-key-panel),
-[data-testid="stMainBlockContainer"]:has(.st-key-panel){overflow:hidden!important;}
-[data-testid="stMainBlockContainer"]:has(.st-key-panel){height:100vh;padding-bottom:0!important;}
-[role="tabpanel"]:has(.st-key-panel){display:flex;flex-direction:column;justify-content:flex-end;height:calc(100vh - 126px);min-height:0;padding-bottom:96px;}
+/* only the prediction panel is locked to the screen; the other tabs scroll normally */
+[role="tabpanel"]:has(.st-key-panel){overflow:hidden!important;}
+[role="tabpanel"]:has(.st-key-panel){display:flex;flex-direction:column;justify-content:flex-end;height:calc(100vh - 174px);min-height:0;padding-bottom:48px;}
 [role="tabpanel"]:has(.st-key-panel)>div{flex:0 0 auto!important;}
 [role="tabpanel"]:has(.st-key-panel){gap:0!important;}
 [role="tabpanel"]:has(.st-key-panel)>div{gap:0!important;}
@@ -428,7 +426,7 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
   .stTabs [data-testid="stTab"]{height:46px;padding:0 9px;}
   .stTabs [data-testid="stTab"] p{font-size:12.5px;}
   .block-container{padding-top:112px!important;padding-left:14px;padding-right:14px;}
-  [role="tabpanel"]:has(.st-key-panel){height:calc(100vh - 112px);min-height:0;padding-bottom:66px;}
+  [role="tabpanel"]:has(.st-key-panel){height:calc(100vh - 200px);min-height:0;padding-bottom:18px;}
   [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox{margin-bottom:24px;}
   .st-key-panel [data-testid="stTextAreaRootElement"]{height:152px!important;min-height:152px!important;max-height:152px!important;padding:6px 10px 56px!important;}
   .st-key-panel [data-testid="stTextAreaRootElement"] textarea{height:90px!important;min-height:90px!important;font-size:15px!important;}
