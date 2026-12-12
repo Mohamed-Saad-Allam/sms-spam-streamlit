@@ -20,6 +20,11 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 from sklearn.calibration import CalibratedClassifierCV
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier
 from sklearn.metrics import (accuracy_score, auc, confusion_matrix, f1_score,
                              precision_recall_curve, precision_score, roc_auc_score,
                              roc_curve)
@@ -623,18 +628,42 @@ def pipeline_facts():
     return facts
 
 
+@st.cache_resource(show_spinner="Training the comparison models once...")
+def trained_models():
+    """The five models of the task 3 table, trained here on the same train split and the same TF-IDF."""
+    candidates = {
+        "MultinomialNB": MultinomialNB(),
+        "LogisticRegression": LogisticRegression(max_iter=1000, random_state=42),
+        "RandomForest": RandomForestClassifier(n_estimators=200, random_state=42),
+        "DecisionTree": DecisionTreeClassifier(random_state=42),
+        "KNN": KNeighborsClassifier(),
+    }
+    fitted = {}
+    saved = {type(model).__name__ for model in models.values()}
+    for name, model in candidates.items():
+        if name in saved:
+            continue
+        model.fit(X_train, y_train)
+        fitted[name] = model
+    return fitted
+
+
 @st.cache_data(show_spinner="Scoring the test split...")
 def curve_data():
     """ROC and precision-recall points for every saved model, scored on the fixed test split."""
-    out = []
+    entries = []
     for name, model in probability_models.items():
-        scores = model.predict_proba(X_test)[:, 1]
+        entries.append((label_of.get(name, name), model, models[name]))
+    for name, model in trained_models().items():
+        entries.append((name, model, model))
+    out = []
+    for label, probability_model, hard_model in entries:
+        scores = probability_model.predict_proba(X_test)[:, 1]
         fpr, tpr, _ = roc_curve(y_test, scores)
         precision, recall, _ = precision_recall_curve(y_test, scores)
-        hard = models[name].predict(X_test)
-        tn, fp, fn, tp = confusion_matrix(y_test, hard).ravel()
+        tn, fp, fn, tp = confusion_matrix(y_test, hard_model.predict(X_test)).ravel()
         out.append({
-            "name": label_of.get(name, name),
+            "name": label,
             "roc": list(zip(fpr.tolist(), tpr.tolist())),
             "pr": list(zip(recall.tolist(), precision.tolist())),
             "auc": float(roc_auc_score(y_test, scores)),
@@ -958,8 +987,9 @@ with curves_tab:
     st.markdown(card(
         "ROC curve on the fixed test split",
         curve_svg(roc_curves, diagonal=True),
-        "Computed now: every model scores each test message, then roc_curve from scikit-learn gives the points. "
-        "AUC is the area under that curve. The dashed line is a random classifier."
+        "Computed now on the fixed test split: every model scores each test message, then roc_curve from scikit-learn "
+        "gives the points and AUC is the area under the curve. The dashed line is a random classifier. Models without a "
+        "saved file in the repo are trained once here on the training split with the same TF-IDF, then cached."
     ), unsafe_allow_html=True)
     st.markdown(card(
         "Precision-recall curve on the fixed test split",
@@ -975,7 +1005,7 @@ with matrix_tab:
         st.markdown(card(
             f"Confusion matrix: {row['name']}",
             matrix_html(matrix),
-            f"Computed now on the fixed test split with the saved model file. The split holds "
+            f"Computed now on the fixed test split. The split holds "
             f"{matrix['tp'] + matrix['fn']} spam messages and {matrix['tn'] + matrix['fp']} ham messages."
         ), unsafe_allow_html=True)
 
