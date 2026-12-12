@@ -1,0 +1,10 @@
+Model,Sensitivity,Specificity,ROC-AUC
+MultinomialNB,0.7481,1.0,0.9813
+LogisticRegression,0.6489,0.9956,0.9913
+LinearSVC,0.9008,0.9967,0.9936
+DecisionTree,0.687,0.9701,0.8286
+RandomForest,0.8244,0.9989,0.9857
+KNN,0.6031,1.0,0.9444
+Voting (soft),0.7634,1.0,0.9929
+Stacking,0.9084,0.9956,0.9925
+Bagging,0.8092,0.9867,0.9794
