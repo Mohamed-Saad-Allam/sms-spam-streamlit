@@ -243,6 +243,14 @@ CSS = """
 }
 #MainMenu, footer {visibility:hidden;}
 .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"]{background:var(--bg);color:var(--text);}
+/* the page stays dark to the last pixel: the browser canvas too, so no white strip under the app */
+html,body{background:#000!important;color-scheme:dark;overscroll-behavior:none;}
+body{min-height:100dvh;}
+[data-testid="stAppViewContainer"],[data-testid="stMain"]{min-height:100dvh;}
+/* Streamlit's own toolbar: menu, deploy, manage app and status widget stay out of the page */
+[data-testid="stToolbar"],[data-testid="stToolbarActions"],[data-testid="stDecoration"],
+[data-testid="stStatusWidget"],[data-testid="stAppDeployButton"],[data-testid="stMainMenu"],
+[data-testid="manage-app-button"],#MainMenu,footer,[class*="ManageApp"],[data-testid="stCloudToolbar"]{display:none!important;}
 header[data-testid="stHeader"], [data-testid="stDecoration"], [data-testid="stToolbar"], main, .block-container, [data-testid="stMainBlockContainer"]{border:0!important;border-top:0!important;border-bottom:0!important;box-shadow:none!important;}
 .block-container{padding-top:78px;padding-bottom:40px;max-width:100%;padding-left:26px;padding-right:26px;}
 html, body, [class*="css"]{font-family:'Inter','Segoe UI',system-ui,sans-serif;}
@@ -432,7 +440,7 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 .tabburger,.tabmenu,.tabscrim{display:none;}
 @media (max-width:640px){
   .stTabs [role="tablist"]{display:none!important;}
-  .tabburger{display:inline-flex;align-items:center;justify-content:center;position:fixed;top:16px;right:120px;
+  .tabburger{display:inline-flex;align-items:center;justify-content:center;position:fixed;top:14px;right:14px;
     width:30px;height:28px;padding:0;background:transparent;border:0;color:#c6d0da;z-index:999995;cursor:pointer;}
   .tabburger b{display:none;}
   .tabburger .bars{display:inline-flex;flex-direction:column;gap:4px;}
