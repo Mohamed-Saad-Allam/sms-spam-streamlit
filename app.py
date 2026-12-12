@@ -8,6 +8,7 @@ Nothing is mocked and no result is written by hand.
 
 import glob
 import html
+import json
 import math
 import os
 import re
@@ -20,14 +21,8 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 from sklearn.calibration import CalibratedClassifierCV
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.linear_model import LogisticRegression
-from sklearn.naive_bayes import MultinomialNB
-from sklearn.neighbors import KNeighborsClassifier
-from sklearn.tree import DecisionTreeClassifier
-from sklearn.metrics import (accuracy_score, auc, confusion_matrix, f1_score,
-                             precision_recall_curve, precision_score, roc_auc_score,
-                             roc_curve)
+from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
+                             precision_score, roc_auc_score)
 from sklearn.model_selection import StratifiedKFold
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -39,6 +34,7 @@ TEST_RESULTS_CSV = os.path.join(BASE_DIR, "artifacts", "model_comparison", "test
 FP_EXAMPLES = os.path.join(BASE_DIR, "artifacts", "model_comparison", "fp_examples.csv")
 FN_EXAMPLES = os.path.join(BASE_DIR, "artifacts", "model_comparison", "fn_examples.csv")
 BEST_MODEL_PATH = os.path.join(BASE_DIR, "artifacts", "model", "best_model.pkl")
+CURVES_JSON = os.path.join(BASE_DIR, "artifacts", "model_comparison", "curves.json")
 MODEL_DIRS = [
     os.path.join(BASE_DIR, "models"),
     os.path.join(BASE_DIR, "artifacts", "model"),
@@ -414,6 +410,7 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 /* only the prediction panel is locked to the screen; the other tabs scroll normally */
 [role="tabpanel"]:has(.st-key-panel){overflow:hidden!important;}
 [role="tabpanel"]:has(.st-key-panel){display:flex;flex-direction:column;justify-content:flex-end;height:calc(100vh - 174px);min-height:0;padding-bottom:48px;}
+[role="tabpanel"]:has(.st-key-panel):not(:has(.result)):not(:has([data-testid="stAlert"])){padding-bottom:270px;}
 [role="tabpanel"]:has(.st-key-panel)>div{flex:0 0 auto!important;}
 [role="tabpanel"]:has(.st-key-panel){gap:0!important;}
 [role="tabpanel"]:has(.st-key-panel)>div{gap:0!important;}
@@ -421,7 +418,9 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 [role="tabpanel"]:has(.st-key-panel) .st-key-panel{margin-top:0;margin-bottom:0;}
 /* the whole block sits at the bottom of the screen: results fill the free space above and never move the search box */
 [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox{height:auto;min-height:0;max-height:none;margin-bottom:40px;display:block;}
-[role="tabpanel"]:has(.st-key-panel) .st-key-resultbox .slot{height:0;margin:0;}
+[role="tabpanel"]:has(.st-key-panel) .st-key-resultbox .slot{height:auto;margin:0;color:var(--muted);font-size:13.5px;padding:0 4px;}
+[role="tabpanel"]:has(.st-key-panel) .st-key-resultbox:has(.result) .slot,
+[role="tabpanel"]:has(.st-key-panel) .st-key-resultbox:has([data-testid="stAlert"]) .slot{display:none;}
 [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox [data-testid="stElementContainer"],
 [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox .stMarkdown,
 [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox .stMarkdown>div,
@@ -449,6 +448,7 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
   .stTabs [data-testid="stTab"] p{font-size:10.5px;letter-spacing:-.1px;}
   .block-container{padding-top:112px!important;padding-left:14px;padding-right:14px;}
   [role="tabpanel"]:has(.st-key-panel){height:calc(100vh - 200px);min-height:0;padding-bottom:18px;}
+  [role="tabpanel"]:has(.st-key-panel):not(:has(.result)):not(:has([data-testid="stAlert"])){padding-bottom:210px;}
   [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox{margin-bottom:24px;}
   .st-key-panel [data-testid="stTextAreaRootElement"]{height:152px!important;min-height:152px!important;max-height:152px!important;padding:6px 10px 56px!important;}
   .st-key-panel [data-testid="stTextAreaRootElement"] textarea{height:90px!important;min-height:90px!important;font-size:15px!important;}
@@ -628,48 +628,13 @@ def pipeline_facts():
     return facts
 
 
-@st.cache_resource(show_spinner="Training the comparison models once...")
-def trained_models():
-    """The five models of the task 3 table, trained here on the same train split and the same TF-IDF."""
-    candidates = {
-        "MultinomialNB": MultinomialNB(),
-        "LogisticRegression": LogisticRegression(max_iter=1000, random_state=42),
-        "RandomForest": RandomForestClassifier(n_estimators=200, random_state=42),
-        "DecisionTree": DecisionTreeClassifier(random_state=42),
-        "KNN": KNeighborsClassifier(),
-    }
-    fitted = {}
-    saved = {type(model).__name__ for model in models.values()}
-    for name, model in candidates.items():
-        if name in saved:
-            continue
-        model.fit(X_train, y_train)
-        fitted[name] = model
-    return fitted
-
-
-@st.cache_data(show_spinner="Scoring the test split...")
+@st.cache_data(show_spinner=False)
 def curve_data():
-    """ROC and precision-recall points for every saved model, scored on the fixed test split."""
-    entries = []
-    for name, model in probability_models.items():
-        entries.append((label_of.get(name, name), model, models[name]))
-    for name, model in trained_models().items():
-        entries.append((name, model, model))
-    out = []
-    for label, probability_model, hard_model in entries:
-        scores = probability_model.predict_proba(X_test)[:, 1]
-        fpr, tpr, _ = roc_curve(y_test, scores)
-        precision, recall, _ = precision_recall_curve(y_test, scores)
-        tn, fp, fn, tp = confusion_matrix(y_test, hard_model.predict(X_test)).ravel()
-        out.append({
-            "name": label,
-            "roc": list(zip(fpr.tolist(), tpr.tolist())),
-            "pr": list(zip(recall.tolist(), precision.tolist())),
-            "auc": float(roc_auc_score(y_test, scores)),
-            "matrix": {"tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp)},
-        })
-    return out
+    """ROC/PR points, AUC and the four confusion numbers, read from the committed curves.json."""
+    if not os.path.exists(CURVES_JSON):
+        return []
+    with open(CURVES_JSON, "r", encoding="utf-8") as handle:
+        return json.load(handle).get("models", [])
 
 
 CHART_COLORS = ["#22c55e", "#60a5fa", "#f59e0b", "#f87171", "#a78bfa", "#2dd4bf"]
@@ -821,7 +786,7 @@ prediction_tab, project_tab, curves_tab, matrix_tab, comparisons_tab = st.tabs(
 with prediction_tab:
     result_area = st.container(key="resultbox")
     with result_area:
-        st.markdown('<div class="slot"></div>', unsafe_allow_html=True)
+        st.markdown('<div class="slot">Paste a message and press scan</div>', unsafe_allow_html=True)
 
     with st.container(key="panel"):
         message = st.text_area("Message", height=58, placeholder="Write here!", label_visibility="collapsed")
@@ -987,25 +952,24 @@ with curves_tab:
     st.markdown(card(
         "ROC curve on the fixed test split",
         curve_svg(roc_curves, diagonal=True),
-        "Computed now on the fixed test split: every model scores each test message, then roc_curve from scikit-learn "
-        "gives the points and AUC is the area under the curve. The dashed line is a random classifier. Models without a "
-        "saved file in the repo are trained once here on the training split with the same TF-IDF, then cached."
+        "Source: artifacts/model_comparison/curves.json, computed once on the fixed test split with the same train split "
+        "and TF-IDF. AUC is the area under each curve. The dashed line is a random classifier."
     ), unsafe_allow_html=True)
     st.markdown(card(
         "Precision-recall curve on the fixed test split",
         curve_svg(pr_curves),
-        "Computed now from the same scores with precision_recall_curve. Spam is the positive class, so recall is the share "
-        "of the spam messages that were caught and precision is the share of the alerts that were really spam."
+        "Source: artifacts/model_comparison/curves.json. Spam is the positive class, so recall is the share of the spam "
+        "messages that were caught and precision is the share of the alerts that were really spam."
     ), unsafe_allow_html=True)
 
 with matrix_tab:
     scored = curve_data()
     for row in scored:
-        matrix = row["matrix"]
+        matrix = {"tn": row["tn"], "fp": row["fp"], "fn": row["fn"], "tp": row["tp"]}
         st.markdown(card(
             f"Confusion matrix: {row['name']}",
             matrix_html(matrix),
-            f"Computed now on the fixed test split. The split holds "
+            f"Source: artifacts/model_comparison/curves.json, computed once on the fixed test split. The split holds "
             f"{matrix['tp'] + matrix['fn']} spam messages and {matrix['tn'] + matrix['fp']} ham messages."
         ), unsafe_allow_html=True)
 
