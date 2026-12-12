@@ -15,6 +15,7 @@ import joblib
 import numpy as np
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
                              precision_score, roc_auc_score)
@@ -254,6 +255,17 @@ table.tbl tr:hover td{background:#151b23;}
 [data-testid="stAlert"]{background:#1a212a!important;border:1px solid var(--line)!important;color:var(--text)!important;}
 [data-testid="stCaptionContainer"] p{color:var(--muted)!important;font-size:12.5px!important;}
 
+/* ---- streamlit menu stays visible at the top right ---- */
+[data-testid="stMainMenu"], [data-testid="stMainMenuButton"]{visibility:visible!important;opacity:1!important;}
+[data-testid="stMainMenuButton"] button{color:#8b949e!important;}
+[data-testid="stMainMenuButton"]:hover button{color:#e6edf3!important;}
+
+/* ---- settings button: always drawn gear, no text glyph ---- */
+.st-key-controls [data-testid="stPopover"] button{
+  background:#4a5058 url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f1f5f9' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='3.4'/%3E%3Cpath d='M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1'/%3E%3C/svg%3E") center/17px 17px no-repeat!important;
+}
+.st-key-controls [data-testid="stPopover"] button > div{visibility:hidden!important;}
+
 /* ---- prediction page: content sits lower, page never scrolls ---- */
 [data-testid="stAppViewContainer"]:has(.st-key-panel),
 [data-testid="stMain"]:has(.st-key-panel),
@@ -438,6 +450,24 @@ load_seconds = time.time() - started
 
 st.markdown(CSS, unsafe_allow_html=True)
 st.markdown(HEADER_HTML, unsafe_allow_html=True)
+
+# The model picker is a choice, not a text field: keep the combo box readable but not typeable.
+MODEL_LOCK_JS = """
+<script>
+(function () {
+  var doc = window.parent.document;
+  function lock() {
+    doc.querySelectorAll('.st-key-controls input[role="combobox"]').forEach(function (el) {
+      el.readOnly = true;
+      el.setAttribute("inputmode", "none");
+    });
+  }
+  lock();
+  new MutationObserver(lock).observe(doc.body, { childList: true, subtree: true });
+})();
+</script>
+"""
+components.html(MODEL_LOCK_JS, height=0)
 
 if not models:
     st.error("No saved models found. Put the .pkl files in models/ or artifacts/model/ and reload the page.")
