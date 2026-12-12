@@ -428,21 +428,26 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 [data-testid="stMainMenuButton"] button{color:#8b949e!important;}
 [data-testid="stMainMenuButton"]:hover button{color:#e6edf3!important;}
 
-/* ---- settings button: always drawn gear, no text glyph ---- */
+/* ---- settings button: a real material icon, no emoji font needed ---- */
 .st-key-controls [data-testid="stPopover"] button{
-  background:#4a5058 url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f1f5f9' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='3.4'/%3E%3Cpath d='M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1'/%3E%3C/svg%3E") center/17px 17px no-repeat!important;
-
-  width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;display:block!important;}
-.st-key-controls [data-testid="stPopover"] button > div{visibility:hidden!important;}
-/* the gear keeps a 40x40 hit area on phones, where its inner wrappers collapse to zero */
+  background:#4a5058!important;border:0!important;border-radius:9px!important;
+  width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;}
+.st-key-controls [data-testid="stPopover"] button:hover{background:#59606a!important;}
+/* keep the icon, hide only the label text */
+.st-key-controls [data-testid="stPopover"] button [data-testid="stMarkdownContainer"]{display:none!important;}
+.st-key-controls [data-testid="stPopover"] button [data-testid="stIconMaterial"]{font-size:19px!important;color:#f1f5f9!important;visibility:visible!important;}
+/* drop the expand chevron so the box stays a clean 40x40 */
+.st-key-controls [data-testid="stPopover"] button [aria-hidden="true"]{display:none!important;}
+.st-key-controls [data-testid="stPopover"] button > div{display:flex!important;align-items:center!important;justify-content:center!important;gap:0!important;}
+/* the inner wrappers collapse to zero on phones, so pin them */
 .st-key-controls [data-testid="stPopover"] > div,
-.st-key-controls [data-testid="stPopover"] > div > div{
-  width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;display:block!important;}
+.st-key-controls [data-testid="stPopover"] > div > div,
 .st-key-controls [data-testid="stPopover"] span[data-testid="stTooltipHoverTarget"]{
-  width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;display:block!important;}
+  width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;}
 /* the gear's "Settings" tooltip is not needed and squeezes into the row */
 [data-testid="stTooltipContent"], [role="tooltip"]{display:none!important;}
-.st-key-controls [data-testid="stPopoverButton"]{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;}
 
 /* ---- prediction page: content sits lower, page never scrolls ---- */
 /* only the prediction panel is locked to the screen; the other tabs scroll normally */
@@ -977,7 +982,7 @@ with prediction_tab:
                 chosen_label = st.selectbox("Model", list(model_labels.keys()), label_visibility="collapsed")
                 model_name = model_labels[chosen_label]
             with settings_column:
-                with st.popover("⚙", help="Settings"):
+                with st.popover("Settings", icon=":material/settings:"):
                     threshold = st.slider("Spam threshold", 0.05, 0.95, 0.40, 0.01)
 
 
