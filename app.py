@@ -246,6 +246,8 @@ CSS = """
 }
 #MainMenu, footer {visibility:hidden;}
 .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"]{background:var(--bg);color:var(--text);}
+/* the browser canvas stays black too, so no white strip under the app when the phone keyboard opens */
+html,body{background:#000!important;color-scheme:dark;overscroll-behavior:none;}
 header[data-testid="stHeader"], [data-testid="stDecoration"], [data-testid="stToolbar"], main, .block-container, [data-testid="stMainBlockContainer"]{border:0!important;border-top:0!important;border-bottom:0!important;box-shadow:none!important;}
 .block-container{padding-top:78px;padding-bottom:40px;max-width:100%;padding-left:26px;padding-right:26px;}
 html, body, [class*="css"]{font-family:'Inter','Segoe UI',system-ui,sans-serif;}
@@ -292,7 +294,9 @@ header[data-testid="stHeader"] [data-testid="stToolbar"]{color:#8b949e;}
 
 /* scan button: small, right aligned, green */
 .st-key-scanrow{width:var(--boxw);max-width:1040px;margin:10px auto 0;}
-.st-key-scanrow [data-testid="stElementContainer"]{margin-left:auto;}
+.st-key-scanrow [data-testid="stElementContainer"]{margin-left:0;width:100%;}
+.st-key-scanrow [data-testid="stButton"]{width:100%!important;}
+.st-key-scanrow button{width:100%!important;min-width:100%!important;}
 [data-testid="stButton"]{width:fit-content;margin-left:auto;}
 [data-testid="stBaseButton-primary"]{background:var(--green)!important;color:#ffffff!important;border:0!important;border-radius:8px!important;height:42px!important;width:auto!important;min-width:0!important;padding:0 16px!important;box-shadow:none!important;}
 [data-testid="stBaseButton-primary"]:hover{background:#2ee06a!important;color:#06170c!important;}
@@ -486,7 +490,6 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
   .st-key-controls [data-testid="stColumn"]:last-child{flex:0 0 40px!important;}
   .st-key-controls [data-testid="stPopover"]{width:40px!important;}
   .st-key-scanrow{margin-top:12px;}
-.st-key-scanrow button{width:100%!important;}
   .card{padding:16px;}
   .result{padding:10px 12px 12px;top:-10px;}
   .result .top{flex-direction:column;gap:2px;}
