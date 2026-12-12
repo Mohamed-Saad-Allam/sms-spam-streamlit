@@ -252,7 +252,7 @@ header[data-testid="stHeader"] [data-testid="stToolbar"]{color:#8b949e;}
 .brand{position:fixed;top:0;left:18px;height:56px;display:flex;align-items:center;gap:10px;z-index:999990;}
 .brand svg{width:26px;height:26px;flex:0 0 26px;}
 .brand .name{font-size:20px;font-weight:700;letter-spacing:.2px;color:#eef3f8;}
-.stTabs [role="tablist"]{position:fixed;top:0;left:55%;transform:translateX(-50%);height:56px;display:flex;align-items:center;gap:4px;border:0;background:transparent;z-index:999990;width:auto;}
+.stTabs [role="tablist"]{position:fixed;top:0;left:auto;right:max(3vw, calc((100vw - 1040px) / 2));transform:none;height:56px;display:flex;align-items:center;gap:4px;border:0;background:transparent;z-index:999990;width:auto;}
 .stTabs [data-testid="stTab"]{padding:0 20px;height:56px;display:flex;align-items:center;border-radius:0;background:transparent;color:#c6d0da;font-size:15px;cursor:pointer;}
 .stTabs [data-testid="stTab"] p{font-size:15px;font-weight:500;}
 .stTabs [data-testid="stTab"]:hover{color:#eef3f8;}
