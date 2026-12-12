@@ -267,7 +267,10 @@ header[data-testid="stHeader"] [data-testid="stToolbar"]{color:#8b949e;}
 .stTabs [data-baseweb="tab-panel"], .stTabs [role="tabpanel"]{padding-top:0;}
 
 /* search panel: text box with the model picker and settings inside it */
-.st-key-panel{position:relative;width:var(--boxw);max-width:1040px;margin:110px auto 0;}
+/* the input lives in a bar fixed to the bottom of the screen, above the host badge */
+.st-key-panel{position:fixed;left:0;right:0;bottom:56px;z-index:99997;width:auto;max-width:none;margin:0;
+  padding:14px 3vw 12px;background:linear-gradient(180deg,rgba(0,0,0,0) 0%,#000 16%,#000 100%);}
+.st-key-panel>div{width:100%;max-width:1040px;margin:0 auto;}
 .st-key-panel [data-testid="stTextArea"],
 .st-key-panel [data-testid="stTextAreaRootElement"],
 .st-key-panel [data-testid="stTextAreaRootElement"] *{background-color:transparent!important;background-image:none!important;box-shadow:none!important;}
@@ -276,7 +279,14 @@ header[data-testid="stHeader"] [data-testid="stToolbar"]{color:#8b949e;}
 .st-key-panel [data-testid="stTextAreaRootElement"]{background-color:#3f444a!important;border:1px solid #4d535b!important;border-radius:16px!important;height:116px!important;min-height:116px!important;max-height:116px!important;padding:6px 12px 44px!important;overflow:hidden!important;}
 .st-key-panel [data-testid="stTextAreaRootElement"] textarea{color:#f1f5f9!important;font-size:16px!important;line-height:1.6!important;padding:8px 8px!important;border:0!important;resize:none!important;height:60px!important;min-height:60px!important;caret-color:var(--green)!important;}
 .st-key-panel [data-testid="stTextAreaRootElement"] textarea::placeholder{color:#d5dbe2!important;}
-.st-key-controls{position:absolute;right:12px;bottom:12px;width:250px;height:40px;z-index:5;}
+.st-key-controls{position:absolute;right:72px;bottom:12px;width:250px;height:40px;z-index:5;}
+/* the send arrow sits inside the box, on the right */
+.st-key-sendbtn{position:absolute;right:calc(max(0px, (100vw - 1040px) / 2) + 22px);bottom:12px;width:40px;height:40px;z-index:9;}
+.st-key-sendbtn [data-testid="stButton"]{width:40px!important;}
+.st-key-sendbtn button{width:40px!important;min-width:40px!important;height:40px!important;border-radius:50%!important;
+  padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;}
+.st-key-sendbtn button p{display:none!important;}
+.st-key-sendbtn button [data-testid="stIconMaterial"]{font-size:20px!important;margin:0!important;}
 .st-key-controls [data-testid="stSelectbox"] .react-aria-ComboBox>div[role="group"]{background:#4a5058!important;border:0!important;border-radius:9px!important;height:40px!important;min-height:40px!important;box-shadow:none!important;}
 .st-key-controls [data-testid="stSelectbox"] input{color:#f1f5f9!important;font-weight:600;font-size:14px;}
 .st-key-controls [data-testid="stSelectbox"] button{color:#e8eef4!important;}
@@ -284,10 +294,6 @@ header[data-testid="stHeader"] [data-testid="stToolbar"]{color:#8b949e;}
 .st-key-controls [data-testid="stPopoverButton"]:hover{background:#59606a!important;color:#ffffff!important;}
 
 /* scan button: small, right aligned, green */
-.st-key-scanrow{width:var(--boxw);max-width:1040px;margin:10px auto 0;}
-.st-key-scanrow [data-testid="stElementContainer"]{margin-left:0;width:100%;}
-.st-key-scanrow [data-testid="stButton"]{width:100%!important;}
-.st-key-scanrow button{width:100%!important;min-width:100%!important;}
 [data-testid="stButton"]{width:fit-content;margin-left:auto;}
 [data-testid="stBaseButton-primary"]{background:var(--green)!important;color:#ffffff!important;border:0!important;border-radius:8px!important;height:42px!important;width:auto!important;min-width:0!important;padding:0 16px!important;box-shadow:none!important;}
 [data-testid="stBaseButton-primary"]:hover{background:#2ee06a!important;color:#06170c!important;}
@@ -405,7 +411,7 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 /* ---- prediction page: content sits lower, page never scrolls ---- */
 /* only the prediction panel is locked to the screen; the other tabs scroll normally */
 [role="tabpanel"]:has(.st-key-panel){overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none;}
-[role="tabpanel"]:has(.st-key-panel){display:flex;flex-direction:column;justify-content:flex-end;height:calc(100vh - 174px);min-height:0;padding-bottom:92px;}
+[role="tabpanel"]:has(.st-key-panel){display:flex;flex-direction:column;justify-content:flex-start;height:auto;min-height:calc(100vh - 174px);min-height:calc(100dvh - 174px);padding-top:18px;padding-bottom:190px;}
 [role="tabpanel"]:has(.st-key-panel)>div{flex:0 0 auto!important;}
 [role="tabpanel"]:has(.st-key-panel){gap:0!important;}
 [role="tabpanel"]:has(.st-key-panel)>div{gap:0!important;}
@@ -413,7 +419,7 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 [role="tabpanel"]:has(.st-key-panel) .st-key-panel{margin-top:0;margin-bottom:0;}
 /* the whole block sits at the bottom of the screen: results fill the free space above and never move the search box */
 [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox{height:auto;min-height:0;max-height:none;margin-bottom:40px;display:block;}
-[role="tabpanel"]:has(.st-key-panel) .st-key-resultbox:not(:has(.result)):not(:has([data-testid="stAlert"])) .stMarkdown{display:flex;align-items:center;justify-content:center;min-height:170px;border:1px dashed #3b4148;border-radius:14px;background:rgba(255,255,255,.012);}
+[role="tabpanel"]:has(.st-key-panel) .st-key-resultbox:not(:has(.result)):not(:has([data-testid="stAlert"])) .stMarkdown{display:flex;align-items:center;justify-content:center;min-height:120px;border:1px dashed #3b4148;border-radius:14px;background:rgba(255,255,255,.012);}
 [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox .slot{width:100%;margin:0;text-align:center;color:#8b949e;font-size:13.5px;}
 [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox:has(.result) .slot,
 [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox:has([data-testid="stAlert"]) .slot{display:none;}
@@ -469,18 +475,18 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
   .stTabs [data-testid="stTab"]{height:46px;padding:0 3px;}
   .stTabs [data-testid="stTab"] p{font-size:10.5px;letter-spacing:-.1px;}
   .block-container{padding-top:112px!important;padding-left:14px;padding-right:14px;}
-  [role="tabpanel"]:has(.st-key-panel){height:calc(100vh - 160px);min-height:0;padding-bottom:100px;}
+  [role="tabpanel"]:has(.st-key-panel){height:auto;min-height:calc(100dvh - 160px);padding-top:12px;padding-bottom:220px;}
   [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox{margin-bottom:12px;}
   [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox:not(:has(.result)):not(:has([data-testid="stAlert"])) .stMarkdown{min-height:120px;}
   [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox .slot{font-size:12.5px;}
   .st-key-panel [data-testid="stTextAreaRootElement"]{height:152px!important;min-height:152px!important;max-height:152px!important;padding:6px 10px 56px!important;}
   .st-key-panel [data-testid="stTextAreaRootElement"] textarea{height:90px!important;min-height:90px!important;font-size:15px!important;}
-  .st-key-controls{right:10px;bottom:10px;width:calc(100% - 20px);}
+  .st-key-controls{right:58px;bottom:10px;width:calc(100% - 70px);}
   .st-key-controls [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:6px!important;align-items:center;}
   .st-key-controls [data-testid="stColumn"]{width:auto!important;min-width:0!important;flex:1 1 auto!important;}
   .st-key-controls [data-testid="stColumn"]:last-child{flex:0 0 40px!important;}
   .st-key-controls [data-testid="stPopover"]{width:40px!important;}
-  .st-key-scanrow{margin-top:12px;}
+
   .card{padding:16px;}
   .result{padding:10px 12px 12px;top:-10px;}
   .result .top{flex-direction:column;gap:2px;}
@@ -907,38 +913,6 @@ GAUGE_JS = """
   new MutationObserver(buildMenu).observe(doc.body, { childList: true, subtree: true });
 })();
 </script>
-<script>
-(function () {
-  var doc = window.parent.document;
-  function reveal(card) {
-    if (!card) { return; }
-    var panel = card.closest('[role="tabpanel"]');
-    /* the panel clips whatever sits above its own top edge; only then start the column from the top */
-    var limit = panel ? panel.getBoundingClientRect().top - 6 : 108;
-    if (card.getBoundingClientRect().top >= limit) { return; }
-    var delta = card.getBoundingClientRect().top - limit;
-
-    var main = doc.querySelector('[data-testid="stMain"]');
-    if (panel) {
-      /* the card is taller than the free space: start the column from the top so nothing is cut */
-      panel.style.justifyContent = "flex-start";
-      panel.style.paddingTop = "10px";
-      panel.style.paddingBottom = "10px";
-      panel.scrollTop = 0;
-    }
-    if (main && main.scrollHeight > main.clientHeight) { main.scrollTop += delta; }
-  }
-  function watch() {
-    doc.querySelectorAll(".result[data-pct]").forEach(function (card) {
-      if (card.dataset.revealed === card.dataset.pct) { return; }
-      card.dataset.revealed = card.dataset.pct;
-      setTimeout(function () { reveal(card); }, 260);
-    });
-  }
-  watch();
-  new MutationObserver(watch).observe(doc.body, { childList: true, subtree: true });
-})();
-</script>
 """
 components.html(MODEL_LOCK_JS + GAUGE_JS, height=0)
 
@@ -957,6 +931,7 @@ with prediction_tab:
 
     with st.container(key="panel"):
         message = st.text_area("Message", height=58, placeholder="Write here!", label_visibility="collapsed")
+        scan = st.button("Send", icon=":material/arrow_forward:", key="sendbtn", type="primary")
         with st.container(key="controls"):
             model_column, settings_column = st.columns([4, 1])
             with model_column:
@@ -966,8 +941,6 @@ with prediction_tab:
                 with st.popover("⚙", help="Settings"):
                     threshold = st.slider("Spam threshold", 0.05, 0.95, 0.40, 0.01)
 
-    with st.container(key="scanrow"):
-        scan = st.button("scan now", icon=":material/gpp_good:", type="primary")
 
     if scan:
         script = unsupported_script(message)
