@@ -20,8 +20,9 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 from sklearn.calibration import CalibratedClassifierCV
-from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
-                             precision_score, roc_auc_score)
+from sklearn.metrics import (accuracy_score, auc, confusion_matrix, f1_score,
+                             precision_recall_curve, precision_score, roc_auc_score,
+                             roc_curve)
 from sklearn.model_selection import StratifiedKFold
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -351,6 +352,22 @@ header[data-testid="stHeader"] [data-testid="stToolbar"]{color:#8b949e;}
 ol.steps{margin:0;padding-left:20px;color:#cbd5e1;font-size:14px;line-height:1.85;}
 ol.steps code{background:#1a212a;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:#9fe6b8;font-size:12.5px;}
 .note{color:var(--muted);font-size:13px;margin-top:12px;line-height:1.6;}
+.chart{width:100%;max-width:640px;height:auto;display:block;margin:0 auto;}
+.chart .grid{stroke:#1b212a;stroke-width:1;}
+.chart .axis{stroke:#39424f;stroke-width:1.2;}
+.chart .diag{stroke:#4b5563;stroke-width:1;stroke-dasharray:4 4;}
+.chart .line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;}
+.chart .tick{fill:#7d8794;font-size:10px;text-anchor:middle;}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:12.5px;color:#cbd5e1;justify-content:center;}
+.legend .lg{display:inline-flex;align-items:center;gap:7px;}
+.legend i{width:12px;height:3px;border-radius:2px;display:inline-block;}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:640px;margin:0 auto;}
+.cm{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;}
+.cm b{display:block;font-size:24px;font-weight:800;color:#f3f7fa;line-height:1.2;}
+.cm span{display:block;font-size:12px;color:#9aa7b6;margin-top:3px;}
+.cm i{display:block;font-style:normal;font-size:11px;color:#6b7684;margin-top:6px;}
+.cm.bad{border-color:rgba(248,113,113,.28);}
+.cm.good{border-color:rgba(34,197,94,.28);}
 table.tbl{width:100%;border-collapse:collapse;font-size:13px;}
 table.tbl th{text-align:left;padding:8px 12px;color:#9aa7b6;font-weight:700;border-bottom:1px solid var(--line);font-size:12px;text-transform:uppercase;letter-spacing:.5px;}
 table.tbl td{padding:7px 12px;color:#e6edf3;border-bottom:1px solid #1b212a;}
@@ -423,8 +440,8 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
   .brand svg{width:22px;height:22px;flex:0 0 22px;}
   .brand .name{font-size:16px;}
   .stTabs [role="tablist"]{top:50px;left:0;right:0;transform:none;justify-content:center;height:46px;gap:0;}
-  .stTabs [data-testid="stTab"]{height:46px;padding:0 9px;}
-  .stTabs [data-testid="stTab"] p{font-size:12.5px;}
+  .stTabs [data-testid="stTab"]{height:46px;padding:0 3px;}
+  .stTabs [data-testid="stTab"] p{font-size:10.5px;letter-spacing:-.1px;}
   .block-container{padding-top:112px!important;padding-left:14px;padding-right:14px;}
   [role="tabpanel"]:has(.st-key-panel){height:calc(100vh - 200px);min-height:0;padding-bottom:18px;}
   [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox{margin-bottom:24px;}
@@ -606,6 +623,78 @@ def pipeline_facts():
     return facts
 
 
+@st.cache_data(show_spinner="Scoring the test split...")
+def curve_data():
+    """ROC and precision-recall points for every saved model, scored on the fixed test split."""
+    out = []
+    for name, model in probability_models.items():
+        scores = model.predict_proba(X_test)[:, 1]
+        fpr, tpr, _ = roc_curve(y_test, scores)
+        precision, recall, _ = precision_recall_curve(y_test, scores)
+        hard = models[name].predict(X_test)
+        tn, fp, fn, tp = confusion_matrix(y_test, hard).ravel()
+        out.append({
+            "name": label_of.get(name, name),
+            "roc": list(zip(fpr.tolist(), tpr.tolist())),
+            "pr": list(zip(recall.tolist(), precision.tolist())),
+            "auc": float(roc_auc_score(y_test, scores)),
+            "matrix": {"tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp)},
+        })
+    return out
+
+
+CHART_COLORS = ["#22c55e", "#60a5fa", "#f59e0b", "#f87171", "#a78bfa", "#2dd4bf"]
+
+
+def curve_svg(curves, diagonal=False, width=470, height=300):
+    """One SVG line chart for the given series, drawn from the points that were just computed."""
+    left, right, top, bottom = 52, 16, 18, 40
+    plot_w = width - left - right
+    plot_h = height - top - bottom
+    def px(value):
+        return left + plot_w * value
+    def py(value):
+        return top + plot_h * (1 - value)
+    parts = [f'<svg class="chart" viewBox="0 0 {width} {height}" role="img">']
+    for step in range(5):
+        frac = step / 4
+        parts.append(f'<line class="grid" x1="{px(frac):.1f}" y1="{top}" x2="{px(frac):.1f}" y2="{top + plot_h}"/>')
+        parts.append(f'<line class="grid" x1="{left}" y1="{py(frac):.1f}" x2="{left + plot_w}" y2="{py(frac):.1f}"/>')
+        parts.append(f'<text class="tick" x="{px(frac):.1f}" y="{top + plot_h + 18}">{frac:.1f}</text>')
+        parts.append(f'<text class="tick" x="{left - 10}" y="{py(frac) + 4:.1f}" text-anchor="end">{frac:.1f}</text>')
+    if diagonal:
+        parts.append(f'<line class="diag" x1="{px(0)}" y1="{py(0)}" x2="{px(1)}" y2="{py(1)}"/>')
+    for index, curve in enumerate(curves):
+        colour = CHART_COLORS[index % len(CHART_COLORS)]
+        points = " ".join(f"{px(x):.1f},{py(y):.1f}" for x, y in curve["points"])
+        parts.append(f'<polyline class="line" points="{points}" stroke="{colour}"/>')
+    parts.append(f'<line class="axis" x1="{left}" y1="{top + plot_h}" x2="{left + plot_w}" y2="{top + plot_h}"/>')
+    parts.append(f'<line class="axis" x1="{left}" y1="{top}" x2="{left}" y2="{top + plot_h}"/>')
+    parts.append("</svg>")
+    legend = "".join(
+        f'<span class="lg"><i style="background:{CHART_COLORS[index % len(CHART_COLORS)]}"></i>{html.escape(curve["label"])}</span>'
+        for index, curve in enumerate(curves)
+    )
+    return "".join(parts) + f'<div class="legend">{legend}</div>'
+
+
+def matrix_html(matrix):
+    """Confusion matrix of one model, drawn as a 2x2 grid of the counts that were just computed."""
+    total = matrix["tp"] + matrix["tn"] + matrix["fp"] + matrix["fn"]
+    cells = [
+        ("TN", matrix["tn"], "ham called ham", "good"),
+        ("FP", matrix["fp"], "ham called spam", "bad"),
+        ("FN", matrix["fn"], "spam called ham", "bad"),
+        ("TP", matrix["tp"], "spam called spam", "good"),
+    ]
+    boxes = "".join(
+        f'<div class="cm {kind}"><b>{count}</b><span>{tag} · {note}</span>'
+        f'<i>{count / total * 100:.1f}% of {total}</i></div>'
+        for tag, count, note, kind in cells
+    )
+    return f'<div class="cgrid">{boxes}</div>'
+
+
 def card(title, body_html, note=""):
     note_html = f'<div class="note">{note}</div>' if note else ""
     return f'<div class="card"><h3>{title}</h3>{body_html}{note_html}</div>'
@@ -696,7 +785,9 @@ if not models:
     st.error("No saved models found. Put the .pkl files in models/ or artifacts/model/ and reload the page.")
     st.stop()
 
-prediction_tab, project_tab, comparisons_tab = st.tabs(["Prediction", "Data & preprocessing", "Comparisons"])
+prediction_tab, project_tab, curves_tab, matrix_tab, comparisons_tab = st.tabs(
+    ["Prediction", "Data & preprocessing", "Curves", "Confusion matrix", "Comparisons"]
+)
 
 with prediction_tab:
     result_area = st.container(key="resultbox")
@@ -859,6 +950,34 @@ with project_tab:
         + '</div>',
         unsafe_allow_html=True)
 
+
+with curves_tab:
+    scored = curve_data()
+    roc_curves = [{"label": f"{row['name']} · AUC {row['auc']:.3f}", "points": row["roc"]} for row in scored]
+    pr_curves = [{"label": row["name"], "points": row["pr"]} for row in scored]
+    st.markdown(card(
+        "ROC curve on the fixed test split",
+        curve_svg(roc_curves, diagonal=True),
+        "Computed now: every model scores each test message, then roc_curve from scikit-learn gives the points. "
+        "AUC is the area under that curve. The dashed line is a random classifier."
+    ), unsafe_allow_html=True)
+    st.markdown(card(
+        "Precision-recall curve on the fixed test split",
+        curve_svg(pr_curves),
+        "Computed now from the same scores with precision_recall_curve. Spam is the positive class, so recall is the share "
+        "of the spam messages that were caught and precision is the share of the alerts that were really spam."
+    ), unsafe_allow_html=True)
+
+with matrix_tab:
+    scored = curve_data()
+    for row in scored:
+        matrix = row["matrix"]
+        st.markdown(card(
+            f"Confusion matrix: {row['name']}",
+            matrix_html(matrix),
+            f"Computed now on the fixed test split with the saved model file. The split holds "
+            f"{matrix['tp'] + matrix['fn']} spam messages and {matrix['tn'] + matrix['fp']} ham messages."
+        ), unsafe_allow_html=True)
 
 with comparisons_tab:
     facts_one = pipeline_facts()
