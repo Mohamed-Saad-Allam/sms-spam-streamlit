@@ -8,7 +8,9 @@ Nothing is mocked and no result is written by hand.
 
 import glob
 import html
+import math
 import os
+import re
 import string
 import time
 
@@ -73,6 +75,63 @@ def unsupported_script(text):
                 if low <= code <= high:
                     return name
     return None
+
+
+CURRENCY_SIGNS = "£$€¥₹"
+
+
+def text_stats(text):
+    """Counts taken from the typed message itself: characters, words, digits, links and so on."""
+    raw = str(text)
+    letters = [character for character in raw if character.isalpha()]
+    capitals = [character for character in letters if character.isupper()]
+    counts = {
+        "characters": len(raw),
+        "words": len(raw.split()),
+        "digits": sum(character.isdigit() for character in raw),
+        "links": len(re.findall(r"https?://\S+|www\.\S+", raw, flags=re.IGNORECASE)),
+        "exclamations": raw.count("!"),
+        "capitals": (len(capitals) / len(letters) * 100) if letters else 0.0,
+        "currency": sum(character in CURRENCY_SIGNS for character in raw),
+    }
+    return counts
+
+
+def weight_model(model_name):
+    """The estimator that carries the word weights, unwrapped when the model is a calibrated copy."""
+    model = probability_models[model_name]
+    if hasattr(model, "coef_"):
+        return model
+    if hasattr(model, "calibrated_classifiers_"):
+        inner = model.calibrated_classifiers_[0]
+        if hasattr(inner, "estimator"):
+            return inner.estimator
+    return None
+
+
+def word_contributions(model, cleaned, top_n=4):
+    """How much each word of this message pushed the model toward spam (positive) or ham (negative)."""
+    if model is None or not hasattr(model, "coef_"):
+        return None, None
+    matrix = vectorizer.transform([cleaned])
+    names = vectorizer.get_feature_names_out()
+    weights = np.asarray(model.coef_).ravel()
+    scored = {}
+    for column in matrix.nonzero()[1]:
+        scored[names[column]] = float(matrix[0, column] * weights[column])
+    spam_side = sorted([item for item in scored.items() if item[1] > 0], key=lambda item: item[1], reverse=True)[:top_n]
+    ham_side = sorted([item for item in scored.items() if item[1] < 0], key=lambda item: item[1])[:top_n]
+    return spam_side, ham_side
+
+
+def word_chips(items, side):
+    """One small chip per word with the weight it contributed."""
+    if not items:
+        return '<span class="wnone">no word pushed this way</span>'
+    return "".join(
+        f'<span class="wchip {side}">{html.escape(word)} <i>{value:+.2f}</i></span>'
+        for word, value in items
+    )
 
 
 @st.cache_resource(show_spinner="Loading data, split and vectorizer...")
@@ -235,16 +294,36 @@ header[data-testid="stHeader"] [data-testid="stToolbar"]{color:#8b949e;}
 
 /* result */
 .st-key-resultbox{width:var(--boxw);max-width:1040px;margin:0 auto;}
-.result{position:relative;top:-16px;max-width:none;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 26px 24px;}
-.result .row{display:flex;align-items:baseline;gap:12px;}
+.result{position:relative;top:-16px;max-width:none;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 24px 20px;}
+.result .top{display:flex;align-items:center;gap:26px;}
+.gaugewrap{flex:0 0 208px;width:208px;text-align:center;}
+.gauge{display:block;width:208px;height:auto;}
+.gauge .track{fill:none;stroke:#1d242d;stroke-width:13;stroke-linecap:round;}
+.gauge .arc{fill:none;stroke:url(#gaugeGrad);stroke-width:13;stroke-linecap:round;animation:arcfill .8s cubic-bezier(.22,.61,.36,1) forwards;}
+.gauge .tick{stroke:#cbd5e1;stroke-width:2;opacity:.55;}
+.gauge .needle{stroke:#e6edf3;stroke-width:2.6;stroke-linecap:round;}
+.gauge .knob{fill:#ffffff;}
+.gauge .hub{fill:#e6edf3;}
+.gv{font-size:30px;font-weight:800;color:#f3f7fa;line-height:1;margin-top:6px;}
+.gv span{font-size:15px;font-weight:700;color:var(--muted);margin-left:1px;}
+.glabel{font-size:10.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);margin-top:5px;}
+.result .meta{flex:1 1 auto;min-width:0;}
+.verdict{display:flex;align-items:center;gap:14px;margin-bottom:12px;}
+.thr{color:var(--muted);font-size:12.5px;}
 .chip{font-size:16px;font-weight:700;padding:6px 15px;border-radius:999px;letter-spacing:.2px;line-height:1.4;}
 .chip.spam{background:rgba(248,113,113,.14);color:#f87171;border:1px solid rgba(248,113,113,.3);}
 .chip.ham{background:var(--green-soft);color:var(--green);border:1px solid rgba(34,197,94,.3);}
-.result .conf{margin-left:auto;display:flex;align-items:baseline;gap:7px;color:var(--muted);font-size:12px;letter-spacing:.4px;text-transform:uppercase;}
-.result .conf b{color:#f3f7fa;font-size:24px;font-weight:700;letter-spacing:0;text-transform:none;}
-.bar{height:8px;border-radius:999px;background:#1d242d;margin-top:18px;margin-bottom:16px;overflow:hidden;}
-.bar>span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#16a34a,#22c55e);}
-.result.spam .bar>span{background:linear-gradient(90deg,#dc2626,#f87171);}
+.result .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;}
+.st{background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:8px 11px;min-width:0;}
+.st b{display:block;font-size:17px;font-weight:700;color:#f3f7fa;line-height:1.3;}
+.st span{display:block;font-size:10.5px;color:var(--muted);letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.words{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:16px;border-top:1px solid var(--line);padding-top:14px;}
+.wcol h4{margin:0 0 9px;font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);}
+.wchip{display:inline-flex;align-items:baseline;gap:6px;font-size:12.5px;padding:4px 9px;border-radius:999px;margin:0 5px 5px 0;border:1px solid;}
+.wchip.spam{background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.26);color:#fca5a5;}
+.wchip.ham{background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.26);color:#86efac;}
+.wchip i{font-style:normal;font-size:11px;opacity:.85;}
+.wnone{font-size:12.5px;color:var(--muted);}
 .result details{margin-top:0;border-top:1px solid var(--line);padding-top:12px;}
 .result summary{cursor:pointer;color:#8b949e;font-size:13px;list-style:none;display:flex;align-items:center;gap:8px;}
 .result summary::-webkit-details-marker{display:none;}
@@ -350,7 +429,22 @@ table.tbl tr:hover td{background:#151b23;}
   .st-key-controls [data-testid="stPopover"]{width:40px!important;}
   .st-key-scanrow{margin-top:12px;}
   .card{padding:16px;}
-  .result{padding:16px;}
+  .result{padding:10px 12px 12px;top:-10px;}
+  .result .top{flex-direction:column;gap:2px;}
+  .gaugewrap{flex:0 0 auto;width:132px;}
+  .gauge{width:132px;}
+  .gv{font-size:20px;margin-top:3px;}
+  .glabel{font-size:9px;margin-top:2px;}
+  .verdict{gap:8px;margin-bottom:6px;justify-content:center;flex-wrap:wrap;}
+  .chip{font-size:14px;padding:5px 12px;}
+  .thr{font-size:11px;}
+  .result .stats{grid-template-columns:repeat(4,1fr);gap:4px;}
+  .st{padding:4px 5px;border-radius:8px;}
+  .st b{font-size:14px;}
+  .st span{font-size:9px;letter-spacing:0;}
+  .words{grid-template-columns:1fr;gap:5px;margin-top:8px;padding-top:8px;}
+  .wcol h4{display:inline;margin:0 6px 0 0;font-size:10px;}
+  .wchip{font-size:11px;padding:3px 7px;margin:0 4px 4px 0;}
   .stats{grid-template-columns:repeat(2,1fr);gap:10px;}
   .stat .v{font-size:22px;}
 }
@@ -514,7 +608,52 @@ MODEL_LOCK_JS = """
 })();
 </script>
 """
-components.html(MODEL_LOCK_JS, height=0)
+GAUGE_JS = """
+<script>
+(function () {
+  var doc = window.parent.document;
+  function animate(card) {
+    var target = parseFloat(card.dataset.pct || "0");
+    if (card.dataset.shown === String(target)) { return; }
+    card.dataset.shown = String(target);
+    var number = card.querySelector(".gv b");
+    var needle = card.querySelector(".needle");
+    var knob = card.querySelector(".knob");
+    var arc = card.querySelector(".arc");
+    var start = null;
+    function draw(value) {
+      var radians = Math.PI * value / 100;
+      if (number) { number.textContent = value.toFixed(1); }
+      if (needle) {
+        needle.setAttribute("x2", (100 - 64 * Math.cos(radians)).toFixed(1));
+        needle.setAttribute("y2", (110 - 64 * Math.sin(radians)).toFixed(1));
+      }
+      if (knob) {
+        knob.setAttribute("cx", (100 - 80 * Math.cos(radians)).toFixed(1));
+        knob.setAttribute("cy", (110 - 80 * Math.sin(radians)).toFixed(1));
+      }
+      if (arc) { arc.style.strokeDashoffset = (251.3 * (1 - value / 100)).toFixed(1) + "px"; }
+    }
+    function step(now) {
+      if (start === null) { start = now; }
+      var k = Math.min(1, (now - start) / 750);
+      var eased = 1 - Math.pow(1 - k, 3);
+      draw(target * eased);
+      if (k < 1) { requestAnimationFrame(step); }
+    }
+    draw(0);
+    requestAnimationFrame(step);
+  }
+  function scan() {
+    var cards = doc.querySelectorAll(".result[data-pct]");
+    for (var i = 0; i < cards.length; i++) { animate(cards[i]); }
+  }
+  scan();
+  new MutationObserver(scan).observe(doc.body, { childList: true, subtree: true });
+})();
+</script>
+"""
+components.html(MODEL_LOCK_JS + GAUGE_JS, height=0)
 
 if not models:
     st.error("No saved models found. Put the .pkl files in models/ or artifacts/model/ and reload the page.")
@@ -558,14 +697,70 @@ with prediction_tab:
             label = "Spam" if prob_spam >= threshold else "Ham"
             confidence = prob_spam if label == "Spam" else 1 - prob_spam
             chip = "spam" if label == "Spam" else "ham"
+            stats = text_stats(message)
+            spam_words, ham_words = word_contributions(weight_model(model_name), cleaned)
+            arc_length = 251.3
+            arc_offset = arc_length * (1 - prob_spam)
+            needle_x = 100 - 64 * math.cos(math.pi * prob_spam)
+            needle_y = 110 - 64 * math.sin(math.pi * prob_spam)
+            knob_x = 100 - 80 * math.cos(math.pi * prob_spam)
+            knob_y = 110 - 80 * math.sin(math.pi * prob_spam)
+            tick_x1 = 100 - 89 * math.cos(math.pi * threshold)
+            tick_y1 = 110 - 89 * math.sin(math.pi * threshold)
+            tick_x2 = 100 - 71 * math.cos(math.pi * threshold)
+            tick_y2 = 110 - 71 * math.sin(math.pi * threshold)
+            if spam_words is None:
+                words_html = ('<div class="words"><div class="wcol"><h4>Word contributions</h4>'
+                              '<span class="wnone">The selected model does not expose word weights.</span></div></div>')
+            else:
+                words_html = (f'<div class="words">'
+                              f'<div class="wcol"><h4>Words pushing spam</h4>{word_chips(spam_words, "spam")}</div>'
+                              f'<div class="wcol"><h4>Words pushing ham</h4>{word_chips(ham_words, "ham")}</div>'
+                              f'</div>')
             with result_area:
                 st.markdown(f"""
-                <div class="result {chip}">
-                  <div class="row">
-                    <span class="chip {chip}">{label}</span>
-                    <span class="conf"><b>{confidence * 100:.1f}%</b>confidence</span>
+                <style>@keyframes arcfill{{from{{stroke-dashoffset:{arc_length:.1f}px}}to{{stroke-dashoffset:{arc_offset:.1f}px}}}}</style>
+                <div class="result {chip}" data-pct="{prob_spam * 100:.1f}" data-threshold="{threshold:.2f}">
+                  <div class="top">
+                    <div class="gaugewrap">
+                      <svg class="gauge" viewBox="0 0 200 122" role="img" aria-label="spam score gauge">
+                        <defs>
+                          <linearGradient id="gaugeGrad" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="180" y2="0">
+                            <stop offset="0%" stop-color="#22c55e"/>
+                            <stop offset="45%" stop-color="#eab308"/>
+                            <stop offset="72%" stop-color="#f97316"/>
+                            <stop offset="100%" stop-color="#ef4444"/>
+                          </linearGradient>
+                        </defs>
+                        <path class="track" d="M20 110 A80 80 0 0 1 180 110"/>
+                        <path class="arc" d="M20 110 A80 80 0 0 1 180 110" style="stroke-dasharray:{arc_length:.1f}px;stroke-dashoffset:{arc_offset:.1f}px"/>
+                        <line class="tick" x1="{tick_x1:.1f}" y1="{tick_y1:.1f}" x2="{tick_x2:.1f}" y2="{tick_y2:.1f}"/>
+                        <line class="needle" x1="100" y1="110" x2="{needle_x:.1f}" y2="{needle_y:.1f}"/>
+                        <circle class="knob" cx="{knob_x:.1f}" cy="{knob_y:.1f}" r="5.2"/>
+                        <circle class="hub" cx="100" cy="110" r="5.6"/>
+                      </svg>
+                      <div class="gv"><b>0.0</b><span>%</span></div>
+                      <div class="glabel">spam score</div>
+                    </div>
+                    <div class="meta">
+                      <div class="verdict">
+                        <span class="chip {chip}">{label}</span>
+                        <span class="thr">threshold {threshold:.2f}</span>
+                        <span class="thr">confidence {confidence * 100:.1f}%</span>
+                      </div>
+                      <div class="stats">
+                        <div class="st"><b>{stats['characters']}</b><span>characters</span></div>
+                        <div class="st"><b>{stats['words']}</b><span>words</span></div>
+                        <div class="st"><b>{stats['digits']}</b><span>digits</span></div>
+                        <div class="st"><b>{stats['links']}</b><span>links</span></div>
+                        <div class="st"><b>{stats['exclamations']}</b><span>exclamations</span></div>
+                        <div class="st"><b>{stats['capitals']:.0f}%</b><span>capitals</span></div>
+                        <div class="st"><b>{stats['currency']}</b><span>currency signs</span></div>
+                        <div class="st"><b>{len(cleaned.split())}</b><span>after cleaning</span></div>
+                      </div>
+                    </div>
                   </div>
-                  <div class="bar"><span style="width:{prob_spam * 100:.1f}%"></span></div>
+                  {words_html}
                   <details>
                     <summary>Text after cleaning</summary>
                     <pre>{html.escape(cleaned) if cleaned else "(empty after cleaning)"}</pre>
