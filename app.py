@@ -408,7 +408,6 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 /* only the prediction panel is locked to the screen; the other tabs scroll normally */
 [role="tabpanel"]:has(.st-key-panel){overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none;}
 [role="tabpanel"]:has(.st-key-panel){display:flex;flex-direction:column;justify-content:flex-end;height:calc(100vh - 174px);min-height:0;padding-bottom:48px;}
-[role="tabpanel"]:has(.st-key-panel):not(:has(.result)):not(:has([data-testid="stAlert"])){justify-content:flex-start;padding-top:16px;padding-bottom:0;}
 [role="tabpanel"]:has(.st-key-panel)>div{flex:0 0 auto!important;}
 [role="tabpanel"]:has(.st-key-panel){gap:0!important;}
 [role="tabpanel"]:has(.st-key-panel)>div{gap:0!important;}
@@ -416,7 +415,8 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 [role="tabpanel"]:has(.st-key-panel) .st-key-panel{margin-top:0;margin-bottom:0;}
 /* the whole block sits at the bottom of the screen: results fill the free space above and never move the search box */
 [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox{height:auto;min-height:0;max-height:none;margin-bottom:40px;display:block;}
-[role="tabpanel"]:has(.st-key-panel) .st-key-resultbox .slot{height:auto;margin:0;color:var(--muted);font-size:13.5px;padding:0 4px;}
+[role="tabpanel"]:has(.st-key-panel) .st-key-resultbox:not(:has(.result)):not(:has([data-testid="stAlert"])) .stMarkdown{display:flex;align-items:center;justify-content:center;min-height:170px;border:1px dashed #3b4148;border-radius:14px;background:rgba(255,255,255,.012);}
+[role="tabpanel"]:has(.st-key-panel) .st-key-resultbox .slot{width:100%;margin:0;text-align:center;color:#8b949e;font-size:13.5px;}
 [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox:has(.result) .slot,
 [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox:has([data-testid="stAlert"]) .slot{display:none;}
 [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox [data-testid="stElementContainer"],
@@ -429,19 +429,28 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 [role="tabpanel"]:has(.st-key-panel) .st-key-panel [data-testid="stTextAreaRootElement"]{overflow:hidden!important;}
 
 /* ---- phones: the five tabs collapse into one menu button ---- */
-.tabburger,.tabmenu{display:none;}
+.tabburger,.tabmenu,.tabscrim{display:none;}
 @media (max-width:640px){
   .stTabs [role="tablist"]{display:none!important;}
-  .tabburger{display:inline-flex;align-items:center;gap:9px;position:fixed;top:50px;left:50%;transform:translateX(-50%);
-    height:46px;padding:0 16px;background:transparent;border:0;color:#c6d0da;font-size:13.5px;font-weight:600;z-index:999995;cursor:pointer;}
-  .tabburger b{font-weight:600;color:#e6edf3;}
-  .tabburger .bars{display:inline-flex;flex-direction:column;gap:3px;}
-  .tabburger .bars i{display:block;width:16px;height:2px;border-radius:2px;background:#c6d0da;}
-  .tabmenu{display:none;position:fixed;top:96px;left:50%;transform:translateX(-50%);min-width:220px;z-index:999996;
-    background:#11161d;border:1px solid #232a34;border-radius:14px;padding:6px;box-shadow:0 16px 40px rgba(0,0,0,.55);}
-  .tabmenu.open{display:block;}
+  .tabburger{display:inline-flex;align-items:center;justify-content:center;position:fixed;top:16px;right:120px;
+    width:30px;height:28px;padding:0;background:transparent;border:0;color:#c6d0da;z-index:999995;cursor:pointer;}
+  .tabburger b{display:none;}
+  .tabburger .bars{display:inline-flex;flex-direction:column;gap:4px;}
+  .tabburger .bars i{display:block;width:17px;height:2px;border-radius:2px;background:#c6d0da;}
+  .tabscrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999994;}
+  .tabscrim.open{display:block;}
+  .tabmenu{display:block;position:fixed;top:0;right:0;height:100vh;width:272px;max-width:84vw;z-index:999996;
+    background:#0d1218;border-left:1px solid #232a34;box-shadow:-18px 0 44px rgba(0,0,0,.6);
+    padding:60px 10px 14px;overflow-y:auto;transform:translateX(103%);transition:transform .22s ease;}
+  .tabmenu.open{transform:none;}
+  .tabmenu .tabclose{position:absolute;top:12px;right:12px;width:34px;height:34px;padding:0;border:0;border-radius:9px;
+    background:#1a2029;cursor:pointer;}
+  .tabmenu .tabclose:before,.tabmenu .tabclose:after{content:"";position:absolute;left:9px;top:16px;width:16px;height:2px;
+    border-radius:2px;background:#c6d0da;}
+  .tabmenu .tabclose:before{transform:rotate(45deg);}
+  .tabmenu .tabclose:after{transform:rotate(-45deg);}
   .tabmenu button{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:9px;
-    color:#c6d0da;font-size:13.5px;padding:10px 12px;cursor:pointer;}
+    color:#c6d0da;font-size:14px;padding:11px 12px;cursor:pointer;}
   .tabmenu button.active{color:var(--green);font-weight:700;background:rgba(34,197,94,.12);}
 }
 
@@ -462,9 +471,10 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
   .stTabs [data-testid="stTab"]{height:46px;padding:0 3px;}
   .stTabs [data-testid="stTab"] p{font-size:10.5px;letter-spacing:-.1px;}
   .block-container{padding-top:112px!important;padding-left:14px;padding-right:14px;}
-  [role="tabpanel"]:has(.st-key-panel){height:calc(100vh - 200px);min-height:0;padding-bottom:18px;}
-  [role="tabpanel"]:has(.st-key-panel):not(:has(.result)):not(:has([data-testid="stAlert"])){justify-content:flex-start;padding-top:10px;padding-bottom:0;}
-  [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox{margin-bottom:24px;}
+  [role="tabpanel"]:has(.st-key-panel){height:calc(100vh - 160px);min-height:0;padding-bottom:18px;}
+  [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox{margin-bottom:12px;}
+  [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox:not(:has(.result)):not(:has([data-testid="stAlert"])) .stMarkdown{min-height:120px;}
+  [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox .slot{font-size:12.5px;}
   .st-key-panel [data-testid="stTextAreaRootElement"]{height:152px!important;min-height:152px!important;max-height:152px!important;padding:6px 10px 56px!important;}
   .st-key-panel [data-testid="stTextAreaRootElement"] textarea{height:90px!important;min-height:90px!important;font-size:15px!important;}
   .st-key-controls{right:10px;bottom:10px;width:calc(100% - 20px);}
@@ -842,34 +852,42 @@ GAUGE_JS = """
     if (!list || doc.getElementById("tabBurger")) { return; }
     var burger = doc.createElement("button");
     burger.id = "tabBurger"; burger.className = "tabburger"; burger.type = "button";
-    burger.innerHTML = '<span class="bars"><i></i><i></i><i></i></span><b></b>';
+    burger.setAttribute("aria-label", "Open tabs");
+    burger.innerHTML = '<span class="bars"><i></i><i></i><i></i></span>';
+    var scrim = doc.createElement("div");
+    scrim.id = "tabScrim"; scrim.className = "tabscrim";
     var menu = doc.createElement("div");
     menu.id = "tabMenu"; menu.className = "tabmenu";
-    doc.body.appendChild(burger); doc.body.appendChild(menu);
+    var close = doc.createElement("button");
+    close.type = "button"; close.className = "tabclose"; close.setAttribute("aria-label", "Close tabs");
+    menu.appendChild(close);
+    doc.body.appendChild(scrim); doc.body.appendChild(menu); doc.body.appendChild(burger);
+    function openDrawer() { refresh(); menu.classList.add("open"); scrim.classList.add("open"); }
+    function shutDrawer() { menu.classList.remove("open"); scrim.classList.remove("open"); }
     burger.addEventListener("click", function (event) {
       event.stopPropagation();
-      menu.classList.toggle("open");
+      if (menu.classList.contains("open")) { shutDrawer(); } else { openDrawer(); }
     });
-    doc.addEventListener("click", function () { menu.classList.remove("open"); });
+    close.addEventListener("click", function (event) { event.stopPropagation(); shutDrawer(); });
+    scrim.addEventListener("click", function (event) { event.stopPropagation(); shutDrawer(); });
+    doc.addEventListener("keydown", function (event) { if (event.key === "Escape") { shutDrawer(); } });
     function refresh() {
       var tabs = [].slice.call(list.querySelectorAll('[role="tab"]'));
-      var current = "";
       menu.innerHTML = "";
+      menu.appendChild(close);
       tabs.forEach(function (tab) {
-        var label = (tab.innerText || "").trim();
+        var label = (tab.innerText || tab.textContent || "").trim();
         var item = doc.createElement("button");
         item.type = "button"; item.textContent = label;
-        if (tab.getAttribute("aria-selected") === "true") { item.className = "active"; current = label; }
+        if (tab.getAttribute("aria-selected") === "true") { item.className = "active"; }
         item.addEventListener("click", function (event) {
           event.stopPropagation();
           tab.click();
-          menu.classList.remove("open");
+          shutDrawer();
           setTimeout(refresh, 350);
         });
         menu.appendChild(item);
       });
-      var labelBox = burger.querySelector("b");
-      if (labelBox) { labelBox.textContent = current; }
     }
     refresh();
     new MutationObserver(refresh).observe(list, { subtree: true, attributes: true, childList: true });
@@ -883,10 +901,12 @@ GAUGE_JS = """
   var doc = window.parent.document;
   function reveal(card) {
     if (!card) { return; }
-    var limit = 108;
-    var delta = card.getBoundingClientRect().top - limit;
-    if (delta >= 0) { return; }
     var panel = card.closest('[role="tabpanel"]');
+    /* the panel clips whatever sits above its own top edge; only then start the column from the top */
+    var limit = panel ? panel.getBoundingClientRect().top - 6 : 108;
+    if (card.getBoundingClientRect().top >= limit) { return; }
+    var delta = card.getBoundingClientRect().top - limit;
+
     var main = doc.querySelector('[data-testid="stMain"]');
     if (panel) {
       /* the card is taller than the free space: start the column from the top so nothing is cut */
@@ -922,7 +942,7 @@ prediction_tab, project_tab, curves_tab, matrix_tab, comparisons_tab = st.tabs(
 with prediction_tab:
     result_area = st.container(key="resultbox")
     with result_area:
-        st.markdown('<div class="slot">Paste a message and press scan</div>', unsafe_allow_html=True)
+        st.markdown('<div class="slot">Your result will appear here</div>', unsafe_allow_html=True)
 
     with st.container(key="panel"):
         message = st.text_area("Message", height=58, placeholder="Write here!", label_visibility="collapsed")
