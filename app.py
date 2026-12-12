@@ -435,10 +435,11 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
   display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;}
 .st-key-controls [data-testid="stPopover"] button:hover{background:#59606a!important;}
 /* keep the icon, hide only the label text */
-.st-key-controls [data-testid="stPopover"] button [data-testid="stMarkdownContainer"]{display:none!important;}
-.st-key-controls [data-testid="stPopover"] button [data-testid="stIconMaterial"]{font-size:19px!important;color:#f1f5f9!important;visibility:visible!important;}
+.st-key-controls [data-testid="stPopover"] button [data-testid="stMarkdownContainer"],
+.st-key-controls [data-testid="stPopover"] button .stMarkdownEllipsis{display:none!important;}
+.st-key-controls [data-testid="stPopover"] button [data-testid="stIconMaterial"]{font-size:19px!important;color:#f1f5f9!important;visibility:visible!important;display:inline-flex!important;}
 /* drop the expand chevron so the box stays a clean 40x40 */
-.st-key-controls [data-testid="stPopover"] button [aria-hidden="true"]{display:none!important;}
+.st-key-controls [data-testid="stPopover"] button > div > div[aria-hidden="true"]{display:none!important;}
 .st-key-controls [data-testid="stPopover"] button > div{display:flex!important;align-items:center!important;justify-content:center!important;gap:0!important;}
 /* the inner wrappers collapse to zero on phones, so pin them */
 .st-key-controls [data-testid="stPopover"] > div,
