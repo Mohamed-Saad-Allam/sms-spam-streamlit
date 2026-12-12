@@ -453,7 +453,7 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 .tabburger,.tabmenu,.tabscrim{display:none;}
 @media (max-width:640px){
   .stTabs [role="tablist"]{display:none!important;}
-  .tabburger{display:inline-flex;align-items:center;justify-content:center;position:fixed;top:16px;right:120px;
+  .tabburger{display:inline-flex;align-items:center;justify-content:center;position:fixed;top:16px;right:14px;
     width:30px;height:28px;padding:0;background:transparent;border:0;color:#c6d0da;z-index:999995;cursor:pointer;}
   .tabburger b{display:none;}
   .tabburger .bars{display:inline-flex;flex-direction:column;gap:4px;}
