@@ -959,7 +959,46 @@ GAUGE_JS = """
 })();
 </script>
 """
-components.html(MODEL_LOCK_JS + GAUGE_JS, height=0)
+POPOVER_JS = """
+<script>
+(function () {
+  var doc = window.parent.document;
+  var win = window.parent;
+  function put(el, prop, value) {
+    if (el.style.getPropertyValue(prop) !== value) { el.style.setProperty(prop, value, "important"); }
+  }
+  function place() {
+    var body = doc.querySelector('[data-testid="stPopoverBody"]');
+    var btn = doc.querySelector('.st-key-controls [data-testid="stPopoverButton"]');
+    if (!body || !btn) { return; }
+    var r = btn.getBoundingClientRect();
+    put(body, "position", "fixed");
+    put(body, "top", "auto");
+    put(body, "left", "auto");
+    put(body, "transform", "none");
+    var width = Math.min(320, win.innerWidth - 24);
+    var right = Math.round(win.innerWidth - r.right);
+    if (win.innerWidth - right - width < 12) { right = Math.round(win.innerWidth - width - 12); }
+    put(body, "bottom", Math.round(win.innerHeight - r.top + 8) + "px");
+    put(body, "right", right + "px");
+    put(body, "max-height", "none");
+    put(body, "max-width", width + "px");
+  }
+  function watch() {
+    var body = doc.querySelector('[data-testid="stPopoverBody"]');
+    if (!body || body.getAttribute("data-flipped") === "1") { return; }
+    body.setAttribute("data-flipped", "1");
+    place();
+    new MutationObserver(place).observe(body, { attributes: true, attributeFilter: ["style"] });
+    win.addEventListener("resize", place);
+  }
+  watch();
+  new MutationObserver(watch).observe(doc.body, { childList: true, subtree: true });
+})();
+</script>
+"""
+
+components.html(MODEL_LOCK_JS + GAUGE_JS + POPOVER_JS, height=0)
 
 if not models:
     st.error("No saved models found. Put the .pkl files in models/ or artifacts/model/ and reload the page.")
