@@ -253,6 +253,48 @@ table.tbl tr:hover td{background:#151b23;}
 [data-testid="stCode"] pre{background:#0f141b!important;border:1px solid var(--line)!important;border-radius:12px!important;}
 [data-testid="stAlert"]{background:#1a212a!important;border:1px solid var(--line)!important;color:var(--text)!important;}
 [data-testid="stCaptionContainer"] p{color:var(--muted)!important;font-size:12.5px!important;}
+
+/* ---- prediction page: content sits lower, page never scrolls ---- */
+[data-testid="stAppViewContainer"]:has(.st-key-panel),
+[data-testid="stMain"]:has(.st-key-panel),
+[data-testid="stMainBlockContainer"]:has(.st-key-panel){overflow:hidden!important;}
+[data-testid="stMainBlockContainer"]:has(.st-key-panel){height:100vh;padding-bottom:0!important;}
+[role="tabpanel"]:has(.st-key-panel){display:flex;flex-direction:column;justify-content:center;min-height:calc(100vh - 78px);}
+[role="tabpanel"]:has(.st-key-panel)>div{flex:0 0 auto!important;}
+[role="tabpanel"]:has(.st-key-panel) .st-key-panel{margin-top:0;}
+[role="tabpanel"]:has(.st-key-panel) .st-key-panel [data-testid="stTextAreaRootElement"]{overflow:hidden!important;}
+
+/* ---- tablet and phone: the header stacks, nothing overlaps or gets cut ---- */
+@media (max-width:820px){
+  .brand{left:14px;}
+  .brand .name{font-size:17px;}
+  .stTabs [data-testid="stTab"]{padding:0 10px;}
+  .stTabs [data-testid="stTab"] p{font-size:13px;}
+  .st-key-controls{width:220px;}
+}
+@media (max-width:640px){
+  :root{--boxw:92%;}
+  .brand{height:50px;left:12px;gap:8px;}
+  .brand svg{width:22px;height:22px;flex:0 0 22px;}
+  .brand .name{font-size:16px;}
+  .stTabs [role="tablist"]{top:50px;left:0;right:0;transform:none;justify-content:center;height:46px;gap:0;}
+  .stTabs [data-testid="stTab"]{height:46px;padding:0 9px;}
+  .stTabs [data-testid="stTab"] p{font-size:12.5px;}
+  .block-container{padding-top:112px!important;padding-left:14px;padding-right:14px;}
+  [role="tabpanel"]:has(.st-key-panel){min-height:calc(100vh - 112px);}
+  .st-key-panel [data-testid="stTextAreaRootElement"]{height:152px!important;min-height:152px!important;max-height:152px!important;padding:6px 10px 56px!important;}
+  .st-key-panel [data-testid="stTextAreaRootElement"] textarea{height:90px!important;min-height:90px!important;font-size:15px!important;}
+  .st-key-controls{right:10px;bottom:10px;width:calc(100% - 20px);}
+  .st-key-controls [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:6px!important;align-items:center;}
+  .st-key-controls [data-testid="stColumn"]{width:auto!important;min-width:0!important;flex:1 1 auto!important;}
+  .st-key-controls [data-testid="stColumn"]:last-child{flex:0 0 36px!important;}
+  .st-key-controls [data-testid="stPopover"]{width:34px!important;}
+  .st-key-scanrow{margin-top:12px;}
+  .card{padding:16px;}
+  .result{padding:16px;}
+  .stats{grid-template-columns:repeat(2,1fr);gap:10px;}
+  .stat .v{font-size:22px;}
+}
 </style>
 """
 
