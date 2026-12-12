@@ -406,9 +406,9 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 
 /* ---- prediction page: content sits lower, page never scrolls ---- */
 /* only the prediction panel is locked to the screen; the other tabs scroll normally */
-[role="tabpanel"]:has(.st-key-panel){overflow:hidden!important;}
+[role="tabpanel"]:has(.st-key-panel){overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none;}
 [role="tabpanel"]:has(.st-key-panel){display:flex;flex-direction:column;justify-content:flex-end;height:calc(100vh - 174px);min-height:0;padding-bottom:48px;}
-[role="tabpanel"]:has(.st-key-panel):not(:has(.result)):not(:has([data-testid="stAlert"])){padding-bottom:270px;}
+[role="tabpanel"]:has(.st-key-panel):not(:has(.result)):not(:has([data-testid="stAlert"])){justify-content:flex-start;padding-top:16px;padding-bottom:0;}
 [role="tabpanel"]:has(.st-key-panel)>div{flex:0 0 auto!important;}
 [role="tabpanel"]:has(.st-key-panel){gap:0!important;}
 [role="tabpanel"]:has(.st-key-panel)>div{gap:0!important;}
@@ -428,6 +428,23 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox [data-testid="stAlert"] svg{color:#facc15!important;}
 [role="tabpanel"]:has(.st-key-panel) .st-key-panel [data-testid="stTextAreaRootElement"]{overflow:hidden!important;}
 
+/* ---- phones: the five tabs collapse into one menu button ---- */
+.tabburger,.tabmenu{display:none;}
+@media (max-width:640px){
+  .stTabs [role="tablist"]{display:none!important;}
+  .tabburger{display:inline-flex;align-items:center;gap:9px;position:fixed;top:50px;left:50%;transform:translateX(-50%);
+    height:46px;padding:0 16px;background:transparent;border:0;color:#c6d0da;font-size:13.5px;font-weight:600;z-index:999995;cursor:pointer;}
+  .tabburger b{font-weight:600;color:#e6edf3;}
+  .tabburger .bars{display:inline-flex;flex-direction:column;gap:3px;}
+  .tabburger .bars i{display:block;width:16px;height:2px;border-radius:2px;background:#c6d0da;}
+  .tabmenu{display:none;position:fixed;top:96px;left:50%;transform:translateX(-50%);min-width:220px;z-index:999996;
+    background:#11161d;border:1px solid #232a34;border-radius:14px;padding:6px;box-shadow:0 16px 40px rgba(0,0,0,.55);}
+  .tabmenu.open{display:block;}
+  .tabmenu button{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:9px;
+    color:#c6d0da;font-size:13.5px;padding:10px 12px;cursor:pointer;}
+  .tabmenu button.active{color:var(--green);font-weight:700;background:rgba(34,197,94,.12);}
+}
+
 /* ---- tablet and phone: the header stacks, nothing overlaps or gets cut ---- */
 @media (max-width:820px){
   .brand{left:14px;}
@@ -446,7 +463,7 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
   .stTabs [data-testid="stTab"] p{font-size:10.5px;letter-spacing:-.1px;}
   .block-container{padding-top:112px!important;padding-left:14px;padding-right:14px;}
   [role="tabpanel"]:has(.st-key-panel){height:calc(100vh - 200px);min-height:0;padding-bottom:18px;}
-  [role="tabpanel"]:has(.st-key-panel):not(:has(.result)):not(:has([data-testid="stAlert"])){padding-bottom:210px;}
+  [role="tabpanel"]:has(.st-key-panel):not(:has(.result)):not(:has([data-testid="stAlert"])){justify-content:flex-start;padding-top:10px;padding-bottom:0;}
   [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox{margin-bottom:24px;}
   .st-key-panel [data-testid="stTextAreaRootElement"]{height:152px!important;min-height:152px!important;max-height:152px!important;padding:6px 10px 56px!important;}
   .st-key-panel [data-testid="stTextAreaRootElement"] textarea{height:90px!important;min-height:90px!important;font-size:15px!important;}
@@ -815,6 +832,80 @@ GAUGE_JS = """
   }
   scan();
   new MutationObserver(scan).observe(doc.body, { childList: true, subtree: true });
+})();
+</script>
+<script>
+(function () {
+  var doc = window.parent.document;
+  function buildMenu() {
+    var list = doc.querySelector('.stTabs [role="tablist"]');
+    if (!list || doc.getElementById("tabBurger")) { return; }
+    var burger = doc.createElement("button");
+    burger.id = "tabBurger"; burger.className = "tabburger"; burger.type = "button";
+    burger.innerHTML = '<span class="bars"><i></i><i></i><i></i></span><b></b>';
+    var menu = doc.createElement("div");
+    menu.id = "tabMenu"; menu.className = "tabmenu";
+    doc.body.appendChild(burger); doc.body.appendChild(menu);
+    burger.addEventListener("click", function (event) {
+      event.stopPropagation();
+      menu.classList.toggle("open");
+    });
+    doc.addEventListener("click", function () { menu.classList.remove("open"); });
+    function refresh() {
+      var tabs = [].slice.call(list.querySelectorAll('[role="tab"]'));
+      var current = "";
+      menu.innerHTML = "";
+      tabs.forEach(function (tab) {
+        var label = (tab.innerText || "").trim();
+        var item = doc.createElement("button");
+        item.type = "button"; item.textContent = label;
+        if (tab.getAttribute("aria-selected") === "true") { item.className = "active"; current = label; }
+        item.addEventListener("click", function (event) {
+          event.stopPropagation();
+          tab.click();
+          menu.classList.remove("open");
+          setTimeout(refresh, 350);
+        });
+        menu.appendChild(item);
+      });
+      var labelBox = burger.querySelector("b");
+      if (labelBox) { labelBox.textContent = current; }
+    }
+    refresh();
+    new MutationObserver(refresh).observe(list, { subtree: true, attributes: true, childList: true });
+  }
+  buildMenu();
+  new MutationObserver(buildMenu).observe(doc.body, { childList: true, subtree: true });
+})();
+</script>
+<script>
+(function () {
+  var doc = window.parent.document;
+  function reveal(card) {
+    if (!card) { return; }
+    var limit = 108;
+    var delta = card.getBoundingClientRect().top - limit;
+    if (delta >= 0) { return; }
+    var panel = card.closest('[role="tabpanel"]');
+    var main = doc.querySelector('[data-testid="stMain"]');
+    if (panel) {
+      /* the card is taller than the free space: start the column from the top so nothing is cut */
+      panel.style.justifyContent = "flex-start";
+      panel.style.paddingTop = "10px";
+      panel.style.paddingBottom = "10px";
+      panel.scrollTop = 0;
+    }
+    if (main && main.scrollHeight > main.clientHeight) { main.scrollTop += delta; }
+  }
+  function watch() {
+    doc.querySelectorAll(".result[data-pct]").forEach(function (card) {
+      if (card.dataset.revealed === card.dataset.pct) { return; }
+      card.dataset.revealed = card.dataset.pct;
+      setTimeout(function () { reveal(card); }, 260);
+    });
+  }
+  watch();
+  new MutationObserver(watch).observe(doc.body, { childList: true, subtree: true });
 })();
 </script>
 """
