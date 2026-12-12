@@ -24,6 +24,9 @@ from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
                              precision_score, roc_auc_score)
 from sklearn.model_selection import StratifiedKFold
 
+# Keep Streamlit's own toolbar out of the page (menu, deploy, manage app).
+st.set_option("client.toolbarMode", "minimal")
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_CSV = os.path.join(BASE_DIR, "data", "data_set_clean.csv")
 SPLIT_NPZ = os.path.join(BASE_DIR, "data", "common_split_indices.npz")
@@ -243,14 +246,6 @@ CSS = """
 }
 #MainMenu, footer {visibility:hidden;}
 .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"]{background:var(--bg);color:var(--text);}
-/* the page stays dark to the last pixel: the browser canvas too, so no white strip under the app */
-html,body{background:#000!important;color-scheme:dark;overscroll-behavior:none;}
-body{min-height:100dvh;}
-[data-testid="stAppViewContainer"],[data-testid="stMain"]{min-height:100dvh;}
-/* Streamlit's own toolbar: menu, deploy, manage app and status widget stay out of the page */
-[data-testid="stToolbar"],[data-testid="stToolbarActions"],[data-testid="stDecoration"],
-[data-testid="stStatusWidget"],[data-testid="stAppDeployButton"],[data-testid="stMainMenu"],
-[data-testid="manage-app-button"],#MainMenu,footer,[class*="ManageApp"],[data-testid="stCloudToolbar"]{display:none!important;}
 header[data-testid="stHeader"], [data-testid="stDecoration"], [data-testid="stToolbar"], main, .block-container, [data-testid="stMainBlockContainer"]{border:0!important;border-top:0!important;border-bottom:0!important;box-shadow:none!important;}
 .block-container{padding-top:78px;padding-bottom:40px;max-width:100%;padding-left:26px;padding-right:26px;}
 html, body, [class*="css"]{font-family:'Inter','Segoe UI',system-ui,sans-serif;}
@@ -415,7 +410,7 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 /* ---- prediction page: content sits lower, page never scrolls ---- */
 /* only the prediction panel is locked to the screen; the other tabs scroll normally */
 [role="tabpanel"]:has(.st-key-panel){overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none;}
-[role="tabpanel"]:has(.st-key-panel){display:flex;flex-direction:column;justify-content:flex-end;height:calc(100vh - 174px);min-height:0;padding-bottom:48px;}
+[role="tabpanel"]:has(.st-key-panel){display:flex;flex-direction:column;justify-content:flex-end;height:calc(100vh - 174px);min-height:0;padding-bottom:92px;}
 [role="tabpanel"]:has(.st-key-panel)>div{flex:0 0 auto!important;}
 [role="tabpanel"]:has(.st-key-panel){gap:0!important;}
 [role="tabpanel"]:has(.st-key-panel)>div{gap:0!important;}
@@ -440,7 +435,7 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
 .tabburger,.tabmenu,.tabscrim{display:none;}
 @media (max-width:640px){
   .stTabs [role="tablist"]{display:none!important;}
-  .tabburger{display:inline-flex;align-items:center;justify-content:center;position:fixed;top:14px;right:14px;
+  .tabburger{display:inline-flex;align-items:center;justify-content:center;position:fixed;top:16px;right:120px;
     width:30px;height:28px;padding:0;background:transparent;border:0;color:#c6d0da;z-index:999995;cursor:pointer;}
   .tabburger b{display:none;}
   .tabburger .bars{display:inline-flex;flex-direction:column;gap:4px;}
@@ -479,7 +474,7 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
   .stTabs [data-testid="stTab"]{height:46px;padding:0 3px;}
   .stTabs [data-testid="stTab"] p{font-size:10.5px;letter-spacing:-.1px;}
   .block-container{padding-top:112px!important;padding-left:14px;padding-right:14px;}
-  [role="tabpanel"]:has(.st-key-panel){height:calc(100vh - 160px);min-height:0;padding-bottom:18px;}
+  [role="tabpanel"]:has(.st-key-panel){height:calc(100vh - 160px);min-height:0;padding-bottom:100px;}
   [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox{margin-bottom:12px;}
   [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox:not(:has(.result)):not(:has([data-testid="stAlert"])) .stMarkdown{min-height:120px;}
   [role="tabpanel"]:has(.st-key-panel) .st-key-resultbox .slot{font-size:12.5px;}
@@ -491,6 +486,7 @@ table.tbl.err td{padding:9px 12px;vertical-align:top;}
   .st-key-controls [data-testid="stColumn"]:last-child{flex:0 0 40px!important;}
   .st-key-controls [data-testid="stPopover"]{width:40px!important;}
   .st-key-scanrow{margin-top:12px;}
+.st-key-scanrow button{width:100%!important;}
   .card{padding:16px;}
   .result{padding:10px 12px 12px;top:-10px;}
   .result .top{flex-direction:column;gap:2px;}
