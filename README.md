@@ -17,6 +17,7 @@ every number the app shows comes from that run.
 - [Chosen model](#chosen-model)
 - [How to run](#how-to-run)
 - [Project structure](#project-structure)
+- [Artifacts](#artifacts)
 - [Links](#links)
 
 ## Data
@@ -104,6 +105,19 @@ sms-spam-streamlit/
 
 The app reads `data/` and `artifacts/` and computes the prediction live. The comparison tables and
 the curves are stored inside `app.py` as constants taken from the project runs.
+
+## Artifacts
+
+Each saved file has exactly one writer in the project folder:
+
+| File | Written by | Read by |
+| --- | --- | --- |
+| `data/data_set_clean.csv` | `index.ipynb` (Task 1) | Task 2, Task 3, the app |
+| `data/common_split_indices.npz` | `index.ipynb` (Task 1) | Task 2, Task 3, the app |
+| `artifacts/tfidf_vectorizer.pkl` | `index.ipynb` (Task 1) | Task 2, Task 3, the app |
+| `artifacts/model/best_model.pkl` | `Task3_Full_Version_with_sections.ipynb` | the app |
+
+Task 3 loads the vectorizer that Task 1 saved and does not save it again, so that file is written once and never overwritten by a second notebook. The app only reads these files and never writes them.
 
 ## Links
 
