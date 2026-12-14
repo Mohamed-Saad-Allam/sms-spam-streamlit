@@ -1,9 +1,11 @@
 """SMS Spam / Ham classifier (Streamlit).
 
-Every number shown in the app is computed at run time from the saved project files:
+What is computed at run time from the saved project files:
   data/data_set_clean.csv, data/common_split_indices.npz, data/SMSSpamCollection,
   artifacts/tfidf_vectorizer.pkl, and the saved models in models/ or artifacts/model/.
-Nothing is mocked and no result is written by hand.
+That covers the dataset and split facts, the prediction itself, and the score next to every
+misclassified message. The comparison tables, the curves and the confusion matrices are the
+recorded results of the Task 3 run, embedded below as constants taken from that run's output.
 """
 
 import glob
@@ -32,7 +34,6 @@ DATA_CSV = os.path.join(BASE_DIR, "data", "data_set_clean.csv")
 SPLIT_NPZ = os.path.join(BASE_DIR, "data", "common_split_indices.npz")
 RAW_CSV = os.path.join(BASE_DIR, "data", "SMSSpamCollection")
 VECTORIZER_PATH = os.path.join(BASE_DIR, "artifacts", "tfidf_vectorizer.pkl")
-BEST_MODEL_PATH = os.path.join(BASE_DIR, "artifacts", "model", "best_model.pkl")
 MODEL_DIRS = [
     os.path.join(BASE_DIR, "models"),
     os.path.join(BASE_DIR, "artifacts", "model"),
@@ -610,78 +611,94 @@ def table_html(frame):
     return f'<div class="tblwrap">{table}</div>' 
 
 
-# The 16 misclassified messages of the task 3 run (3 false positives, 13 false negatives),
-# embedded here so the app never reads a comparison file at run time.
+# The 14 misclassified messages of the deployed rule: the calibrated LinearSVC at threshold 0.40
+# (7 false positives, 7 false negatives). These are the rows printed in the Task 3 notebook,
+# Part 8. The score shown next to each row is recomputed at run time from the saved model.
 MISCLASSIFIED = [
-    {"message": 'free nowcan call', "actual": 0, "predicted": 1, "tag": 'FP'},
-    {"message": 'text doesnt reply let know log', "actual": 0, "predicted": 1, "tag": 'FP'},
-    {"message": 'road cant txt', "actual": 0, "predicted": 1, "tag": 'FP'},
+    {"message": 'waiting machan call free', "actual": 0, "predicted": 1, "tag": 'FP'},
     {"message": 'check choose babe videos smsshsexnetun fgkslpopw fgkslpo', "actual": 1, "predicted": 0, "tag": 'FN'},
-    {"message": 'recieve tone within next 24hrs terms conditions please see channel u teletext pg 750', "actual": 1, "predicted": 0, "tag": 'FN'},
-    {"message": 'babe u want dont u baby im nasty thing 4 filthyguys fancy rude time sexy bitch go slo n hard txt xxx slo4msgs', "actual": 1, "predicted": 0, "tag": 'FN'},
+    {"message": 'call', "actual": 0, "predicted": 1, "tag": 'FP'},
+    {"message": 'free nowcan call', "actual": 0, "predicted": 1, "tag": 'FP'},
     {"message": 'missed call alert numbers called left no message 07008009200', "actual": 1, "predicted": 0, "tag": 'FN'},
     {"message": 'datingi two started sent text talk sport radio last week connection think coincidence', "actual": 1, "predicted": 0, "tag": 'FN'},
     {"message": 'ringtoneking 84484', "actual": 1, "predicted": 0, "tag": 'FN'},
     {"message": 'hi lucy hubby meetins day fri b alone hotel u fancy cumin pls leave msg 2day 09099726395 lucy x calls£1minmobsmorelkpobox177hp51fl', "actual": 1, "predicted": 0, "tag": 'FN'},
     {"message": 'simpsons movie released july 2007 name band died start film agreen day bblue day cred day send b c', "actual": 1, "predicted": 0, "tag": 'FN'},
-    {"message": 'accordingly repeat text word ok mobile phone send', "actual": 1, "predicted": 0, "tag": 'FN'},
+    {"message": 'free call pa', "actual": 0, "predicted": 1, "tag": 'FP'},
     {"message": 'latest news police station toilet stolen cops nothing go', "actual": 1, "predicted": 0, "tag": 'FN'},
-    {"message": 'hi ur lookin 4 saucy daytime fun wiv busty married woman free next week chat 2 sort time 09099726429 janinexx calls£1minmobsmorelkpobox177hp51fl', "actual": 1, "predicted": 0, "tag": 'FN'},
-    {"message": 'u get 2 phone wanna chat 2 set meet call 09096102316 u cum 2moro luv jane xx calls£1minmoremobsemspobox45po139wa', "actual": 1, "predicted": 0, "tag": 'FN'},
-    {"message": 'sms ac sun0819 posts helloyou seem cool wanted say hi hi stop send stop 62468', "actual": 1, "predicted": 0, "tag": 'FN'},
+    {"message": 'heygreat dealfarm tour 9am 5pm 95pax 50 deposit 16 may', "actual": 0, "predicted": 1, "tag": 'FP'},
+    {"message": 'text doesnt reply let know log', "actual": 0, "predicted": 1, "tag": 'FP'},
+    {"message": 'road cant txt', "actual": 0, "predicted": 1, "tag": 'FP'},
 ]
 
 @st.cache_data(show_spinner=False)
-def error_examples_html(limit=8):
-    """The misclassified messages of the task 3 run, with the model score recomputed now."""
+def error_examples_html():
+    """The 14 errors of the deployed rule (calibrated LinearSVC at 0.40), scored again now."""
     table = pd.DataFrame(MISCLASSIFIED)
-    model = joblib.load(BEST_MODEL_PATH)
-    table["score"] = model.decision_function(vectorizer.transform(table["message"].astype(str)))
+    name = next(iter(probability_models))
+    probability = probability_models[name].predict_proba(
+        vectorizer.transform(table["message"].astype(str)))[:, 1]
+    table["score"] = probability
+    agrees = int(((probability >= 0.40).astype(int) == table["predicted"]).sum())
     rows = []
-    for _, row in table.head(limit).iterrows():
+    for _, row in table.iterrows():
         actual = "Spam" if int(row["actual"]) == 1 else "Ham"
         predicted = "Spam" if int(row["predicted"]) == 1 else "Ham"
         rows.append(
             f'<tr><td><span class="ex {row["tag"].lower()}">{row["tag"]}</span></td>'
             f'<td class="msg">{html.escape(str(row["message"]))}</td>'
-            f'<td>{actual}</td><td>{predicted}</td><td class="num">{row["score"]:+.3f}</td></tr>'
+            f'<td>{actual}</td><td>{predicted}</td><td class="num">{row["score"]:.3f}</td></tr>'
         )
     head = ('<thead><tr><th>Type</th><th>Message</th><th>Actual</th>'
-            '<th>Predicted</th><th>Model score</th></tr></thead>')
-    return ('<div class="tblwrap"><table class="tbl err">' + head + "<tbody>" + "".join(rows)
-            + "</tbody></table></div>")
+            '<th>Predicted</th><th>Spam probability</th></tr></thead>')
+    table_html_string = ('<div class="tblwrap"><table class="tbl err">' + head + "<tbody>"
+                         + "".join(rows) + "</tbody></table></div>")
+    return (table_html_string
+            + f'<div class="note">Recomputed now: {agrees} of {len(table)} decisions match the recorded ones '
+              f'at threshold 0.40.</div>')
 
 
-# ---- Comparison tables from the task 3 run (same fixed split and TF-IDF) ----
+# ---- Recorded results of the Task 3 run (same fixed split and TF-IDF as the notebook) ----
+# The numbers below are the printed results of Task3_Full_Version_with_sections.ipynb, embedded as
+# constants so the app never reads a comparison file at run time. Precision and F1 are computed from
+# the counts; everything else is the notebook's own output.
+
+
 TEST_TABLE = pd.DataFrame([
     {"Model": "LinearSVC", "TP": 118, "FP": 3, "TN": 900, "FN": 13, "Sensitivity": 0.9008, "Specificity": 0.9967, "ROC-AUC": 0.9936, "Accuracy": 0.9845},
-    {"Model": "RandomForest", "TP": 108, "FP": 1, "TN": 902, "FN": 23, "Sensitivity": 0.8244, "Specificity": 0.9989, "ROC-AUC": 0.9857, "Accuracy": 0.9768},
+    {"Model": "RandomForest", "TP": 106, "FP": 1, "TN": 902, "FN": 25, "Sensitivity": 0.8092, "Specificity": 0.9989, "ROC-AUC": 0.9859, "Accuracy": 0.9749},
     {"Model": "MultinomialNB", "TP": 98, "FP": 0, "TN": 903, "FN": 33, "Sensitivity": 0.7481, "Specificity": 1.0000, "ROC-AUC": 0.9813, "Accuracy": 0.9681},
     {"Model": "DecisionTree", "TP": 90, "FP": 27, "TN": 876, "FN": 41, "Sensitivity": 0.6870, "Specificity": 0.9701, "ROC-AUC": 0.8286, "Accuracy": 0.9342},
     {"Model": "LogisticRegression", "TP": 85, "FP": 4, "TN": 899, "FN": 46, "Sensitivity": 0.6489, "Specificity": 0.9956, "ROC-AUC": 0.9913, "Accuracy": 0.9516},
     {"Model": "KNN", "TP": 79, "FP": 0, "TN": 903, "FN": 52, "Sensitivity": 0.6031, "Specificity": 1.0000, "ROC-AUC": 0.9444, "Accuracy": 0.9497},
 ]).set_index("Model")
+
 TEST_TABLE["Precision"] = TEST_TABLE["TP"] / (TEST_TABLE["TP"] + TEST_TABLE["FP"])
 TEST_TABLE["F1"] = 2 * TEST_TABLE["TP"] / (2 * TEST_TABLE["TP"] + TEST_TABLE["FP"] + TEST_TABLE["FN"])
 TEST_TABLE = TEST_TABLE[["TP", "FP", "TN", "FN", "Sensitivity", "Specificity", "Precision", "F1", "Accuracy", "ROC-AUC"]].round(4)
 
+
+
 CV_TABLE = pd.DataFrame([
-    {"Model": "LinearSVC", "CV Sensitivity": 0.7911},
-    {"Model": "DecisionTree", "CV Sensitivity": 0.7623},
-    {"Model": "RandomForest", "CV Sensitivity": 0.7279},
-    {"Model": "MultinomialNB", "CV Sensitivity": 0.6071},
-    {"Model": "KNN", "CV Sensitivity": 0.5575},
-    {"Model": "LogisticRegression", "CV Sensitivity": 0.4790},
+    {"Model": "LinearSVC", "CV F1 Mean": 0.8747, "CV F1 Std": 0.0226, "CV ROC-AUC Mean": 0.9859},
+    {"Model": "RandomForest", "CV F1 Mean": 0.8410, "CV F1 Std": 0.0157, "CV ROC-AUC Mean": 0.9823},
+    {"Model": "MultinomialNB", "CV F1 Mean": 0.7542, "CV F1 Std": 0.0404, "CV ROC-AUC Mean": 0.9793},
+    {"Model": "DecisionTree", "CV F1 Mean": 0.8015, "CV F1 Std": 0.0312, "CV ROC-AUC Mean": 0.8709},
+    {"Model": "LogisticRegression", "CV F1 Mean": 0.6408, "CV F1 Std": 0.0174, "CV ROC-AUC Mean": 0.9817},
+    {"Model": "KNN", "CV F1 Mean": 0.7143, "CV F1 Std": 0.0294, "CV ROC-AUC Mean": 0.9283},
 ]).set_index("Model").round(4)
 
+
+
 GRID_TABLE = pd.DataFrame([
-    {"C": 0.01, "CV ROC-AUC": 0.9770},
-    {"C": 0.10, "CV ROC-AUC": 0.9826},
-    {"C": 0.30, "CV ROC-AUC": 0.9849},
-    {"C": 1.00, "CV ROC-AUC": 0.9859},
-    {"C": 3.00, "CV ROC-AUC": 0.9856},
-    {"C": 10.00, "CV ROC-AUC": 0.9850},
+    {"C": 0.01, "CV F1 Mean": 0.0000, "CV F1 Std": 0.0000},
+    {"C": 0.1, "CV F1 Mean": 0.7034, "CV F1 Std": 0.0128},
+    {"C": 1.0, "CV F1 Mean": 0.8747, "CV F1 Std": 0.0226},
+    {"C": 10.0, "CV F1 Mean": 0.8864, "CV F1 Std": 0.0223},
+    {"C": 100.0, "CV F1 Mean": 0.8851, "CV F1 Std": 0.0255},
 ]).set_index("C")
+
+
 
 THRESHOLD_TABLE = pd.DataFrame([
     {"Threshold": 0.1, "TP": 128, "FP": 41, "FN": 3, "Sensitivity": 0.9771, "Specificity": 0.9546, "Precision": 0.7574, "F1": 0.8533},
@@ -695,24 +712,28 @@ THRESHOLD_TABLE = pd.DataFrame([
     {"Threshold": 0.9, "TP": 108, "FP": 1, "FN": 23, "Sensitivity": 0.8244, "Specificity": 0.9989, "Precision": 0.9908, "F1": 0.9000},
 ]).set_index("Threshold")
 
+
+
 TRAIN_TEST_TABLE = pd.DataFrame([
     {"Model": "DecisionTree", "Train Sensitivity": 1.0000, "Test Sensitivity": 0.6870, "Train Accuracy": 1.0000, "Test Accuracy": 0.9342, "Sensitivity Gap": 0.3130, "Accuracy Gap": 0.0658},
-    {"Model": "RandomForest", "Train Sensitivity": 1.0000, "Test Sensitivity": 0.8244, "Train Accuracy": 1.0000, "Test Accuracy": 0.9768, "Sensitivity Gap": 0.1756, "Accuracy Gap": 0.0232},
+    {"Model": "RandomForest", "Train Sensitivity": 1.0000, "Test Sensitivity": 0.8092, "Train Accuracy": 1.0000, "Test Accuracy": 0.9749, "Sensitivity Gap": 0.1908, "Accuracy Gap": 0.0251},
     {"Model": "LinearSVC", "Train Sensitivity": 0.9962, "Test Sensitivity": 0.9008, "Train Accuracy": 0.9995, "Test Accuracy": 0.9845, "Sensitivity Gap": 0.0954, "Accuracy Gap": 0.0150},
     {"Model": "MultinomialNB", "Train Sensitivity": 0.8027, "Test Sensitivity": 0.7481, "Train Accuracy": 0.9751, "Test Accuracy": 0.9681, "Sensitivity Gap": 0.0546, "Accuracy Gap": 0.0070},
     {"Model": "LogisticRegression", "Train Sensitivity": 0.6992, "Test Sensitivity": 0.6489, "Train Accuracy": 0.9606, "Test Accuracy": 0.9516, "Sensitivity Gap": 0.0504, "Accuracy Gap": 0.0089},
     {"Model": "KNN", "Train Sensitivity": 0.6437, "Test Sensitivity": 0.6031, "Train Accuracy": 0.9550, "Test Accuracy": 0.9497, "Sensitivity Gap": 0.0406, "Accuracy Gap": 0.0053},
 ]).set_index("Model")
 
+
+
 ENSEMBLE_TABLE = pd.DataFrame([
-    {"Model": "Stacking", "TP": 119, "FP": 4, "TN": 899, "FN": 12, "Sensitivity": 0.9084, "Specificity": 0.9956, "ROC-AUC": 0.9925},
-    {"Model": "Bagging", "TP": 106, "FP": 12, "TN": 891, "FN": 25, "Sensitivity": 0.8092, "Specificity": 0.9867, "ROC-AUC": 0.9794},
-    {"Model": "Voting (soft)", "TP": 100, "FP": 0, "TN": 903, "FN": 31, "Sensitivity": 0.7634, "Specificity": 1.0000, "ROC-AUC": 0.9929},
+    {"Model": "Stacking", "TP": 119, "FP": 2, "TN": 901, "FN": 12, "Sensitivity": 0.9084, "Specificity": 0.9978, "ROC-AUC": 0.9925},
+    {"Model": "Bagging", "TP": 103, "FP": 11, "TN": 892, "FN": 28, "Sensitivity": 0.7863, "Specificity": 0.9878, "ROC-AUC": 0.9762},
+    {"Model": "Voting (soft)", "TP": 93, "FP": 0, "TN": 903, "FN": 38, "Sensitivity": 0.7099, "Specificity": 1.0000, "ROC-AUC": 0.9909},
 ]).set_index("Model")
+
 ENSEMBLE_TABLE["Precision"] = ENSEMBLE_TABLE["TP"] / (ENSEMBLE_TABLE["TP"] + ENSEMBLE_TABLE["FP"])
 ENSEMBLE_TABLE["F1"] = 2 * ENSEMBLE_TABLE["TP"] / (2 * ENSEMBLE_TABLE["TP"] + ENSEMBLE_TABLE["FP"] + ENSEMBLE_TABLE["FN"])
 ENSEMBLE_TABLE = ENSEMBLE_TABLE[["TP", "FP", "TN", "FN", "Sensitivity", "Specificity", "Precision", "F1", "ROC-AUC"]].round(4)
-
 
 @st.cache_data(show_spinner="Reading the dataset and split facts...")
 def pipeline_facts():
@@ -736,56 +757,56 @@ def pipeline_facts():
     return facts
 
 
-# Curves for every model of the task 3 table, computed once in a sandbox script on 2026-12-12.
+# Curves for the six models of the comparison table, taken from the Task 3 run on the fixed split.
 # Split: the fixed 80/20 stratified split in data/common_split_indices.npz (random_state=42) and the TF-IDF in
-# artifacts/tfidf_vectorizer.pkl. LinearSVC = artifacts/model/best_model.pkl, scored with a calibrated copy fitted on
-# the training split; the other five trained on that same training split (RandomForest n_estimators=200, seed 42).
-# Points are (x, y) pairs for the ROC curve (fpr, tpr) and the precision-recall curve (recall, precision).
+# artifacts/tfidf_vectorizer.pkl. Every model is scored with the same score its ROC-AUC in the table uses:
+# predict_proba for the five probability models and the decision_function for LinearSVC, so the AUC printed on
+# each curve is the AUC in the table. Points are (x, y) pairs for the ROC curve (fpr, tpr) and the
+# precision-recall curve (recall, precision).
 CURVES = [
     {
         "name": "LinearSVC",
-        "auc": 0.9934,
+        "auc": 0.9936,
         "tn": 900, "fp": 3, "fn": 13, "tp": 118,
-        "roc": [(0.0, 0.0), (0.0, 0.0076), (0.0, 0.4656), (0.0, 0.4809), (0.0, 0.5115), (0.0, 0.5267), (0.0, 0.6794), (0.0, 0.6947), (0.0, 0.7099), (0.0011, 0.7099), (0.0011, 0.8015), (0.0011, 0.8168), (0.0011, 0.8321), (0.0022, 0.8321), (0.0022, 0.8626), (0.0033, 0.8626), (0.0033, 0.9237), (0.0055, 0.9237), (0.0055, 0.9313), (0.0078, 0.9313), (0.0078, 0.9542), (0.0177, 0.9542), (0.0177, 0.9618), (0.0244, 0.9618), (0.0244, 0.9695), (0.0255, 0.9695), (0.0255, 0.9771), (0.1561, 0.9771), (0.1683, 0.9847), (0.2381, 0.9847), (0.2381, 0.9924), (0.3112, 0.9924), (0.3112, 1.0), (0.4596, 1.0), (0.4618, 1.0), (0.9911, 1.0), (0.9934, 1.0), (1.0, 1.0)],
-        "pr": [(1.0, 0.1267), (1.0, 0.1296), (1.0, 0.1325), (1.0, 0.1355), (1.0, 0.1375), (1.0, 0.1407), (1.0, 0.1441), (1.0, 0.1477), (1.0, 0.1514), (1.0, 0.1554), (1.0, 0.1582), (1.0, 0.1625), (1.0, 0.1671), (1.0, 0.1719), (1.0, 0.177), (1.0, 0.1825), (1.0, 0.1861), (1.0, 0.1921), (1.0, 0.1985), (1.0, 0.2053), (1.0, 0.2127), (1.0, 0.2205), (1.0, 0.2263), (1.0, 0.2352), (1.0, 0.2453), (1.0, 0.2554), (1.0, 0.2668), (1.0, 0.2793), (1.0, 0.2885), (1.0, 0.3032), (0.9924, 0.3171), (0.9924, 0.3351), (0.9924, 0.3552), (0.9847, 0.375), (0.9847, 0.3909), (0.9847, 0.4188), (0.9847, 0.451), (0.9771, 0.5059), (0.9771, 0.5541), (0.9771, 0.6124), (0.9771, 0.6598), (0.9771, 0.7442), (0.9695, 0.8467), (0.9313, 0.9531), (0.7939, 0.9905), (0.626, 1.0), (0.5115, 1.0), (0.3359, 1.0), (0.1679, 1.0), (0.0, 1.0)],
+        "roc": [(0.0000, 0.0000), (0.0000, 0.0076), (0.0000, 0.5191), (0.0000, 0.5344), (0.0000, 0.5420), (0.0000, 0.5573), (0.0000, 0.7328), (0.0000, 0.7481), (0.0000, 0.7939), (0.0011, 0.7939), (0.0011, 0.8244), (0.0011, 0.8397), (0.0011, 0.8550), (0.0022, 0.8550), (0.0022, 0.8931), (0.0033, 0.8931), (0.0033, 0.9237), (0.0055, 0.9237), (0.0055, 0.9466), (0.0078, 0.9466), (0.0078, 0.9542), (0.0155, 0.9542), (0.0155, 0.9618), (0.0233, 0.9618), (0.0233, 0.9695), (0.0244, 0.9695), (0.0244, 0.9771), (0.1484, 0.9771), (0.1639, 0.9847), (0.2414, 0.9847), (0.2414, 0.9924), (0.3223, 0.9924), (0.3223, 1.0000), (0.3632, 1.0000), (0.3654, 1.0000), (0.9911, 1.0000), (0.9934, 1.0000), (1.0000, 1.0000)],
+        "pr": [(0.1267, 1.0000), (0.1289, 1.0000), (0.1311, 1.0000), (0.1335, 1.0000), (0.1359, 1.0000), (0.1383, 1.0000), (0.1409, 1.0000), (0.1435, 1.0000), (0.1462, 1.0000), (0.1492, 1.0000), (0.1521, 1.0000), (0.1552, 1.0000), (0.1584, 1.0000), (0.1617, 1.0000), (0.1654, 1.0000), (0.1690, 1.0000), (0.1728, 1.0000), (0.1768, 1.0000), (0.1809, 1.0000), (0.1856, 1.0000), (0.1901, 1.0000), (0.1949, 1.0000), (0.2000, 1.0000), (0.2053, 1.0000), (0.2110, 1.0000), (0.2172, 1.0000), (0.2235, 1.0000), (0.2302, 1.0000), (0.2373, 1.0000), (0.2449, 1.0000), (0.2534, 1.0000), (0.2620, 1.0000), (0.2712, 1.0000), (0.2811, 1.0000), (0.2924, 1.0000), (0.3047, 1.0000), (0.3148, 0.9924), (0.3283, 0.9924), (0.3430, 0.9924), (0.3591, 0.9924), (0.3739, 0.9847), (0.3945, 0.9847), (0.4161, 0.9847), (0.4403, 0.9847), (0.4885, 0.9771), (0.5224, 0.9771), (0.5639, 0.9771), (0.6095, 0.9771), (0.6632, 0.9771), (0.7273, 0.9771), (0.8050, 0.9771), (0.8936, 0.9618), (0.9758, 0.9237), (0.9906, 0.8015), (1.0000, 0.6718), (1.0000, 0.5344), (1.0000, 0.3969), (1.0000, 0.2595), (1.0000, 0.1298), (1.0000, 0.0000)],
+    },
+    {
+        "name": "RandomForest",
+        "auc": 0.9859,
+        "tn": 902, "fp": 1, "fn": 25, "tp": 106,
+        "roc": [(0.0000, 0.0000), (0.0000, 0.0458), (0.0000, 0.0763), (0.0000, 0.1221), (0.0000, 0.1374), (0.0000, 0.1756), (0.0000, 0.2214), (0.0000, 0.2290), (0.0000, 0.2443), (0.0000, 0.2748), (0.0000, 0.2901), (0.0000, 0.3435), (0.0000, 0.3664), (0.0000, 0.4275), (0.0000, 0.4351), (0.0000, 0.4580), (0.0000, 0.4885), (0.0000, 0.5115), (0.0000, 0.5267), (0.0000, 0.5725), (0.0000, 0.5878), (0.0000, 0.6183), (0.0000, 0.6718), (0.0000, 0.6947), (0.0000, 0.7023), (0.0000, 0.7328), (0.0000, 0.7634), (0.0011, 0.7634), (0.0011, 0.7863), (0.0011, 0.7939), (0.0011, 0.8321), (0.0022, 0.8321), (0.0033, 0.8397), (0.0055, 0.8702), (0.0078, 0.8855), (0.0078, 0.9008), (0.0078, 0.9160), (0.0111, 0.9160), (0.0144, 0.9313), (0.0166, 0.9313), (0.0188, 0.9466), (0.0188, 0.9542), (0.0210, 0.9542), (0.0255, 0.9542), (0.0266, 0.9542), (0.0310, 0.9542), (0.0343, 0.9542), (0.0487, 0.9618), (0.0598, 0.9618), (0.0664, 0.9618), (0.0742, 0.9618), (0.0875, 0.9695), (0.0952, 0.9695), (0.1074, 0.9847), (0.1285, 0.9847), (0.1794, 0.9847), (0.2060, 0.9847), (0.2625, 0.9847), (0.3588, 0.9847), (1.0000, 1.0000)],
+        "pr": [(0.1267, 1.0000), (0.2848, 0.9847), (0.4095, 0.9847), (0.4433, 0.9847), (0.5265, 0.9847), (0.5708, 0.9847), (0.5962, 0.9695), (0.6528, 0.9618), (0.6774, 0.9618), (0.7412, 0.9618), (0.7764, 0.9542), (0.8013, 0.9542), (0.8278, 0.9542), (0.8389, 0.9542), (0.8681, 0.9542), (0.8803, 0.9542), (0.8905, 0.9313), (0.8971, 0.9313), (0.9037, 0.9313), (0.9160, 0.9160), (0.9231, 0.9160), (0.9440, 0.9008), (0.9435, 0.8931), (0.9431, 0.8855), (0.9580, 0.8702), (0.9655, 0.8550), (0.9820, 0.8321), (0.9909, 0.8321), (0.9908, 0.8244), (0.9905, 0.7939), (0.9904, 0.7863), (1.0000, 0.7634), (1.0000, 0.7557), (1.0000, 0.7481), (1.0000, 0.7328), (1.0000, 0.7176), (1.0000, 0.6947), (1.0000, 0.6718), (1.0000, 0.6565), (1.0000, 0.6336), (1.0000, 0.6260), (1.0000, 0.5878), (1.0000, 0.5725), (1.0000, 0.5496), (1.0000, 0.5115), (1.0000, 0.4885), (1.0000, 0.4351), (1.0000, 0.4275), (1.0000, 0.3817), (1.0000, 0.3740), (1.0000, 0.3664), (1.0000, 0.2901), (1.0000, 0.2748), (1.0000, 0.2290), (1.0000, 0.2214), (1.0000, 0.1756), (1.0000, 0.1374), (1.0000, 0.1221), (1.0000, 0.0458), (1.0000, 0.0000)],
     },
     {
         "name": "MultinomialNB",
         "auc": 0.9813,
         "tn": 903, "fp": 0, "fn": 33, "tp": 98,
-        "roc": [(0.0, 0.0), (0.0, 0.0076), (0.0, 0.2824), (0.0, 0.2977), (0.0, 0.6336), (0.0, 0.6641), (0.0, 0.8168), (0.0022, 0.8168), (0.0022, 0.855), (0.0033, 0.855), (0.0033, 0.8702), (0.0033, 0.8779), (0.0044, 0.8779), (0.0044, 0.8855), (0.0166, 0.8855), (0.0166, 0.9008), (0.0288, 0.9084), (0.0498, 0.9084), (0.0498, 0.916), (0.0532, 0.916), (0.0532, 0.9237), (0.093, 0.9237), (0.093, 0.9313), (0.1152, 0.9313), (0.1152, 0.9389), (0.1163, 0.9389), (0.1163, 0.9466), (0.1285, 0.9466), (0.1285, 0.9542), (0.144, 0.9542), (0.144, 0.9618), (0.1816, 0.9618), (0.1816, 0.9695), (0.2159, 0.9695), (0.2159, 0.9771), (0.3976, 0.9771), (0.3976, 0.9847), (0.4042, 0.9847), (0.4042, 0.9924), (0.4352, 0.9924), (0.4374, 0.9924), (0.4673, 0.9924), (0.4673, 1.0), (0.7032, 1.0), (0.7054, 1.0), (1.0, 1.0)],
-        "pr": [(1.0, 0.1267), (1.0, 0.1294), (1.0, 0.1323), (1.0, 0.1353), (1.0, 0.1373), (1.0, 0.1406), (1.0, 0.144), (1.0, 0.1475), (1.0, 0.1513), (1.0, 0.1552), (1.0, 0.158), (1.0, 0.1623), (1.0, 0.1669), (1.0, 0.1719), (1.0, 0.177), (1.0, 0.1825), (1.0, 0.1861), (1.0, 0.1921), (1.0, 0.1985), (1.0, 0.2053), (1.0, 0.2127), (1.0, 0.2205), (1.0, 0.2263), (1.0, 0.2352), (0.9924, 0.243), (0.9924, 0.2534), (0.9847, 0.2627), (0.9771, 0.2729), (0.9771, 0.2819), (0.9771, 0.2963), (0.9771, 0.3122), (0.9771, 0.3299), (0.9771, 0.3497), (0.9771, 0.3721), (0.9771, 0.3879), (0.9695, 0.4123), (0.9618, 0.4406), (0.9618, 0.4773), (0.9542, 0.5165), (0.9313, 0.5545), (0.9237, 0.5902), (0.9237, 0.6612), (0.9084, 0.7391), (0.8855, 0.9062), (0.8015, 1.0), (0.6183, 1.0), (0.5115, 1.0), (0.3435, 1.0), (0.1679, 1.0), (0.0, 1.0)],
-    },
-    {
-        "name": "LogisticRegression",
-        "auc": 0.9913,
-        "tn": 899, "fp": 4, "fn": 46, "tp": 85,
-        "roc": [(0.0, 0.0), (0.0, 0.0076), (0.0, 0.0458), (0.0011, 0.0458), (0.0011, 0.374), (0.0022, 0.374), (0.0022, 0.4427), (0.0022, 0.458), (0.0022, 0.5115), (0.0033, 0.6031), (0.0044, 0.6031), (0.0044, 0.6183), (0.0044, 0.6336), (0.0044, 0.6718), (0.0044, 0.687), (0.0044, 0.7328), (0.0055, 0.7328), (0.0055, 0.7863), (0.0066, 0.7863), (0.0066, 0.7939), (0.0078, 0.7939), (0.0078, 0.8473), (0.0089, 0.8473), (0.0089, 0.8626), (0.0089, 0.8702), (0.0111, 0.8931), (0.0122, 0.8931), (0.0122, 0.9313), (0.0266, 0.9313), (0.0266, 0.9389), (0.0321, 0.9389), (0.0321, 0.9466), (0.0432, 0.9466), (0.0432, 0.9542), (0.0532, 0.9542), (0.0532, 0.9618), (0.0554, 0.9618), (0.0554, 0.9695), (0.0653, 0.9695), (0.0653, 0.9771), (0.0709, 0.9771), (0.1362, 0.9847), (0.1484, 0.9924), (0.2303, 0.9924), (0.2303, 1.0), (0.7896, 1.0), (0.7918, 1.0), (0.979, 1.0), (0.9812, 1.0), (1.0, 1.0)],
-        "pr": [(1.0, 0.1267), (1.0, 0.1296), (1.0, 0.1325), (1.0, 0.1355), (1.0, 0.1375), (1.0, 0.1407), (1.0, 0.1441), (1.0, 0.1477), (1.0, 0.1514), (1.0, 0.1556), (1.0, 0.1584), (1.0, 0.1627), (1.0, 0.1673), (1.0, 0.1721), (1.0, 0.1773), (1.0, 0.1827), (1.0, 0.1863), (1.0, 0.1924), (1.0, 0.1988), (1.0, 0.2057), (1.0, 0.213), (1.0, 0.2209), (1.0, 0.2266), (1.0, 0.2356), (1.0, 0.2453), (1.0, 0.2554), (1.0, 0.2668), (1.0, 0.2793), (1.0, 0.2885), (1.0, 0.3032), (1.0, 0.3195), (1.0, 0.3376), (1.0, 0.3579), (1.0, 0.3808), (0.9924, 0.3939), (0.9924, 0.4221), (0.9924, 0.4545), (0.9924, 0.4924), (0.9847, 0.5584), (0.9847, 0.6172), (0.9847, 0.6649), (0.9542, 0.7267), (0.9389, 0.82), (0.8931, 0.9141), (0.7634, 0.9524), (0.5954, 0.963), (0.4962, 0.9701), (0.3282, 0.9773), (0.1603, 0.9545), (0.0, 1.0)],
-    },
-    {
-        "name": "RandomForest",
-        "auc": 0.9857,
-        "tn": 902, "fp": 1, "fn": 23, "tp": 108,
-        "roc": [(0.0, 0.0), (0.0, 0.0458), (0.0, 0.0916), (0.0, 0.1374), (0.0, 0.1679), (0.0, 0.1832), (0.0, 0.2214), (0.0, 0.2748), (0.0, 0.374), (0.0, 0.3893), (0.0, 0.4351), (0.0, 0.4656), (0.0, 0.4962), (0.0, 0.542), (0.0, 0.626), (0.0, 0.6489), (0.0, 0.6947), (0.0, 0.7328), (0.0, 0.7481), (0.0011, 0.771), (0.0022, 0.8473), (0.0033, 0.8626), (0.0033, 0.8702), (0.0066, 0.8779), (0.0078, 0.9008), (0.0078, 0.9084), (0.0111, 0.9084), (0.0133, 0.916), (0.0133, 0.9237), (0.0144, 0.9389), (0.0155, 0.9542), (0.0199, 0.9542), (0.021, 0.9542), (0.0266, 0.9542), (0.0365, 0.9542), (0.0432, 0.9542), (0.0465, 0.9542), (0.0609, 0.9542), (0.0642, 0.9618), (0.0775, 0.9771), (0.0875, 0.9771), (0.0952, 0.9771), (0.1218, 0.9847), (0.1429, 0.9847), (0.1761, 0.9847), (0.1927, 0.9847), (0.2226, 0.9847), (0.2802, 0.9847), (0.3389, 0.9847), (1.0, 1.0)],
-        "pr": [(1.0, 0.1267), (0.9847, 0.3377), (0.9847, 0.3909), (0.9847, 0.4479), (0.9847, 0.5), (0.9771, 0.5565), (0.9771, 0.5981), (0.9771, 0.6465), (0.9618, 0.6848), (0.9542, 0.7485), (0.9542, 0.7622), (0.9542, 0.817), (0.9542, 0.8389), (0.9542, 0.8681), (0.9542, 0.8929), (0.9389, 0.9044), (0.9237, 0.903), (0.916, 0.916), (0.9084, 0.937), (0.8931, 0.9512), (0.8779, 0.9504), (0.8626, 0.9741), (0.855, 0.9825), (0.8397, 0.991), (0.8244, 0.9908), (0.8015, 0.9906), (0.7863, 0.9904), (0.771, 1.0), (0.7557, 1.0), (0.7099, 1.0), (0.687, 1.0), (0.6489, 1.0), (0.6336, 1.0), (0.5954, 1.0), (0.5649, 1.0), (0.542, 1.0), (0.5191, 1.0), (0.4962, 1.0), (0.4504, 1.0), (0.3969, 1.0), (0.374, 1.0), (0.3511, 1.0), (0.3206, 1.0), (0.2672, 1.0), (0.2214, 1.0), (0.1832, 1.0), (0.1603, 1.0), (0.1069, 1.0), (0.0687, 1.0), (0.0, 1.0)],
+        "roc": [(0.0000, 0.0000), (0.0000, 0.0076), (0.0000, 0.2824), (0.0000, 0.2977), (0.0000, 0.6336), (0.0000, 0.6641), (0.0000, 0.8168), (0.0022, 0.8168), (0.0022, 0.8550), (0.0033, 0.8550), (0.0033, 0.8702), (0.0033, 0.8779), (0.0044, 0.8779), (0.0044, 0.8855), (0.0166, 0.8855), (0.0166, 0.9008), (0.0288, 0.9084), (0.0498, 0.9084), (0.0498, 0.9160), (0.0532, 0.9160), (0.0532, 0.9237), (0.0930, 0.9237), (0.0930, 0.9313), (0.1152, 0.9313), (0.1152, 0.9389), (0.1163, 0.9389), (0.1163, 0.9466), (0.1285, 0.9466), (0.1285, 0.9542), (0.1440, 0.9542), (0.1440, 0.9618), (0.1816, 0.9618), (0.1816, 0.9695), (0.2159, 0.9695), (0.2159, 0.9771), (0.3976, 0.9771), (0.3976, 0.9847), (0.4042, 0.9847), (0.4042, 0.9924), (0.4352, 0.9924), (0.4374, 0.9924), (0.4673, 0.9924), (0.4673, 1.0000), (0.7032, 1.0000), (0.7054, 1.0000), (1.0000, 1.0000)],
+        "pr": [(0.1267, 1.0000), (0.1288, 1.0000), (0.1310, 1.0000), (0.1334, 1.0000), (0.1358, 1.0000), (0.1382, 1.0000), (0.1407, 1.0000), (0.1435, 1.0000), (0.1462, 1.0000), (0.1490, 1.0000), (0.1520, 1.0000), (0.1552, 1.0000), (0.1584, 1.0000), (0.1617, 1.0000), (0.1652, 1.0000), (0.1690, 1.0000), (0.1731, 1.0000), (0.1770, 1.0000), (0.1812, 1.0000), (0.1858, 1.0000), (0.1904, 1.0000), (0.1952, 1.0000), (0.2003, 1.0000), (0.2057, 1.0000), (0.2116, 1.0000), (0.2176, 1.0000), (0.2239, 1.0000), (0.2306, 1.0000), (0.2364, 0.9924), (0.2439, 0.9924), (0.2524, 0.9924), (0.2610, 0.9924), (0.2667, 0.9771), (0.2765, 0.9771), (0.2870, 0.9771), (0.2984, 0.9771), (0.3114, 0.9771), (0.3249, 0.9771), (0.3395, 0.9771), (0.3556, 0.9771), (0.3732, 0.9771), (0.3938, 0.9771), (0.4123, 0.9695), (0.4364, 0.9695), (0.4599, 0.9618), (0.4922, 0.9618), (0.5188, 0.9466), (0.5495, 0.9313), (0.5902, 0.9237), (0.6471, 0.9237), (0.7118, 0.9237), (0.7778, 0.9084), (0.9280, 0.8855), (1.0000, 0.8092), (1.0000, 0.6794), (1.0000, 0.5344), (1.0000, 0.4046), (1.0000, 0.2595), (1.0000, 0.1298), (1.0000, 0.0000)],
     },
     {
         "name": "DecisionTree",
         "auc": 0.8286,
         "tn": 876, "fp": 27, "fn": 41, "tp": 90,
-        "roc": [(0.0, 0.0), (0.0299, 0.687), (1.0, 1.0)],
-        "pr": [(1.0, 0.1267), (0.687, 0.7692), (0.0, 1.0)],
+        "roc": [(0.0000, 0.0000), (0.0299, 0.6870), (1.0000, 1.0000)],
+        "pr": [(0.1267, 1.0000), (0.7692, 0.6870), (1.0000, 0.0000)],
+    },
+    {
+        "name": "LogisticRegression",
+        "auc": 0.9913,
+        "tn": 899, "fp": 4, "fn": 46, "tp": 85,
+        "roc": [(0.0000, 0.0000), (0.0000, 0.0076), (0.0000, 0.0458), (0.0011, 0.0458), (0.0011, 0.3740), (0.0022, 0.3740), (0.0022, 0.4427), (0.0022, 0.4580), (0.0022, 0.5115), (0.0033, 0.5115), (0.0033, 0.6031), (0.0044, 0.6031), (0.0044, 0.6183), (0.0044, 0.6336), (0.0044, 0.6718), (0.0044, 0.6870), (0.0044, 0.7328), (0.0055, 0.7328), (0.0055, 0.7863), (0.0066, 0.7863), (0.0066, 0.7939), (0.0078, 0.7939), (0.0078, 0.8473), (0.0089, 0.8473), (0.0089, 0.8626), (0.0089, 0.8702), (0.0111, 0.8702), (0.0111, 0.8931), (0.0122, 0.8931), (0.0122, 0.9313), (0.0266, 0.9313), (0.0266, 0.9389), (0.0321, 0.9389), (0.0321, 0.9466), (0.0432, 0.9466), (0.0432, 0.9542), (0.0532, 0.9542), (0.0532, 0.9618), (0.0554, 0.9618), (0.0554, 0.9695), (0.0653, 0.9695), (0.0653, 0.9771), (0.0709, 0.9771), (0.0709, 0.9847), (0.1362, 0.9847), (0.1484, 0.9924), (0.2303, 0.9924), (0.2303, 1.0000), (0.7896, 1.0000), (0.7918, 1.0000), (0.9790, 1.0000), (0.9812, 1.0000), (1.0000, 1.0000)],
+        "pr": [(0.1267, 1.0000), (0.1288, 1.0000), (0.1311, 1.0000), (0.1335, 1.0000), (0.1359, 1.0000), (0.1383, 1.0000), (0.1409, 1.0000), (0.1436, 1.0000), (0.1464, 1.0000), (0.1492, 1.0000), (0.1521, 1.0000), (0.1556, 1.0000), (0.1588, 1.0000), (0.1621, 1.0000), (0.1656, 1.0000), (0.1695, 1.0000), (0.1733, 1.0000), (0.1773, 1.0000), (0.1814, 1.0000), (0.1861, 1.0000), (0.1907, 1.0000), (0.1955, 1.0000), (0.2006, 1.0000), (0.2060, 1.0000), (0.2120, 1.0000), (0.2180, 1.0000), (0.2243, 1.0000), (0.2310, 1.0000), (0.2386, 1.0000), (0.2462, 1.0000), (0.2544, 1.0000), (0.2631, 1.0000), (0.2729, 1.0000), (0.2829, 1.0000), (0.2937, 1.0000), (0.3054, 1.0000), (0.3187, 1.0000), (0.3325, 1.0000), (0.3475, 1.0000), (0.3639, 1.0000), (0.3819, 1.0000), (0.4000, 0.9924), (0.4221, 0.9924), (0.4467, 0.9924), (0.4745, 0.9924), (0.5265, 0.9847), (0.5658, 0.9847), (0.6114, 0.9847), (0.6649, 0.9847), (0.7159, 0.9618), (0.7799, 0.9466), (0.8592, 0.9313), (0.9200, 0.8779), (0.9528, 0.7710), (0.9545, 0.6412), (0.9571, 0.5115), (0.9615, 0.3817), (0.9706, 0.2519), (0.9412, 0.1221), (1.0000, 0.0000)],
     },
     {
         "name": "KNN",
         "auc": 0.9444,
         "tn": 903, "fp": 0, "fn": 52, "tp": 79,
-        "roc": [(0.0, 0.0), (0.0, 0.0916), (0.0, 0.1527), (0.0, 0.6031), (0.0011, 0.6947), (0.0133, 0.8931), (1.0, 1.0)],
-        "pr": [(1.0, 0.1267), (0.8931, 0.907), (0.6947, 0.9891), (0.6031, 1.0), (0.1527, 1.0), (0.0916, 1.0), (0.0, 1.0)],
+        "roc": [(0.0000, 0.0000), (0.0000, 0.0916), (0.0000, 0.1527), (0.0000, 0.6031), (0.0011, 0.6947), (0.0133, 0.8931), (1.0000, 1.0000)],
+        "pr": [(0.1267, 1.0000), (0.9070, 0.8931), (0.9891, 0.6947), (1.0000, 0.6031), (1.0000, 0.1527), (1.0000, 0.0916), (1.0000, 0.0000)],
     },
 ]
-
 
 def curve_data():
     """The embedded curve data: ROC/PR points, AUC and the four confusion numbers per model."""
@@ -1227,8 +1248,9 @@ with curves_tab:
     st.markdown(card(
         "ROC curve on the fixed test split",
         curve_svg(roc_curves, diagonal=True),
-        "Computed once on the fixed 80/20 split with the same train split and TF-IDF (see the note above CURVES in app.py). "
-        "AUC is the area under each curve. The dashed line is a random classifier."
+        "From the same run as the comparison table, on the fixed 80/20 split (see the note above CURVES in app.py). "
+        "LinearSVC is scored with its decision function, so every AUC on a curve is the AUC in the table. "
+        "The dashed line is a random classifier."
     ), unsafe_allow_html=True)
     st.markdown(card(
         "Precision-recall curve on the fixed test split",
@@ -1244,7 +1266,7 @@ with matrix_tab:
         st.markdown(card(
             f"Confusion matrix: {row['name']}",
             matrix_html(matrix),
-            f"Computed once on the fixed test split (see the note above CURVES in app.py). The split holds "
+            f"From the same run as the comparison table (see the note above CURVES in app.py). The split holds "
             f"{matrix['tp'] + matrix['fn']} spam messages and {matrix['tn'] + matrix['fp']} ham messages."
         ), unsafe_allow_html=True)
 
@@ -1271,23 +1293,25 @@ with comparisons_tab:
         "Individual models on the test split (task 2 baselines + task 3 models)",
         table_html(TEST_TABLE),
         f"Source: the task 3 run, values embedded in app.py (fixed split, {len(y_test)} test messages). "
-        f"The three task 2 baselines (MultinomialNB, LogisticRegression, LinearSVC) reproduce here exactly. "
+        f"All six rows are the notebook's own output, the three task 2 baselines and the three extra models. "
         f"Precision and F1 are computed from the counts. Highest sensitivity: {best_test}."
     ), unsafe_allow_html=True)
 
-    best_cv = CV_TABLE["CV Sensitivity"].idxmax()
+    best_cv = CV_TABLE["CV F1 Mean"].idxmax()
     st.markdown(card(
         "5-fold stratified cross-validation on the training split",
         table_html(CV_TABLE),
-        f"Source: the task 3 run, values embedded in app.py. Metric is recall on the spam class, which is the sensitivity. Highest: {best_cv}."
+        f"Source: the task 3 run, values embedded in app.py. F1 mean and standard deviation over the five folds, "
+        f"plus the mean ROC-AUC, exactly as Part 3 of the notebook prints them. Highest F1: {best_cv}."
     ), unsafe_allow_html=True)
 
-    best_c = GRID_TABLE["CV ROC-AUC"].idxmax()
+    best_c = GRID_TABLE["CV F1 Mean"].idxmax()
     st.markdown(card(
         "Grid search on C for LinearSVC",
         table_html(GRID_TABLE),
-        f"Source: the task 3 run, values embedded in app.py. The cross-validation ran on the training split only, "
-        f"the test split was never used to pick C. Best C: {best_c:g} with CV ROC-AUC {GRID_TABLE.loc[best_c, 'CV ROC-AUC']:.4f}."
+        f"Source: the task 3 run, values embedded in app.py. Scored by F1, exactly as Part 5 of the notebook: "
+        f"the cross-validation ran on the training split only, the test split was never used to pick C. "
+        f"Best C: {best_c:g} with CV F1 {GRID_TABLE.loc[best_c, 'CV F1 Mean']:.4f}."
     ), unsafe_allow_html=True)
 
     best_threshold = THRESHOLD_TABLE["F1"].idxmax()
@@ -1295,6 +1319,7 @@ with comparisons_tab:
         "Threshold sweep for the calibrated LinearSVC",
         table_html(THRESHOLD_TABLE),
         f"Source: threshold sweep computed on the fixed test split with the calibrated LinearSVC (task 3 run). "
+        f"The notebook prints 0.3, 0.4 and 0.5; the other rows come from the same sweep. "
         f"Highest F1 at threshold {best_threshold:g} "
         f"(sensitivity {THRESHOLD_TABLE.loc[best_threshold, 'Sensitivity']:.4f}, "
         f"specificity {THRESHOLD_TABLE.loc[best_threshold, 'Specificity']:.4f}, "
@@ -1306,9 +1331,10 @@ with comparisons_tab:
         st.markdown(card(
             "Misclassified messages (false positives and false negatives)",
             examples,
-            "Source: the task 3 run on the fixed split, values embedded in app.py. "
-            "The score is the LinearSVC decision value recomputed now from artifacts/model/best_model.pkl, and its sign matches "
-            "the recorded prediction on all 16 rows. The example files carry no probability column, so the score is shown instead."
+            "Source: the task 3 run on the fixed split, values embedded in app.py. These are the 14 errors of the "
+            "deployed rule, the calibrated LinearSVC at threshold 0.40 (7 false positives, 7 false negatives), the "
+            "same rows the notebook prints in Part 8. The spam probability next to each row is recomputed now from "
+            "the saved model, so the table also shows whether today's model still gets the same 14 wrong."
         ), unsafe_allow_html=True)
 
     widest = TRAIN_TEST_TABLE["Sensitivity Gap"].idxmax()
@@ -1323,7 +1349,8 @@ with comparisons_tab:
     st.markdown(card(
         "Ensembles",
         table_html(ENSEMBLE_TABLE),
-        f"Source: the task 3 run, values embedded in app.py. Voting is soft voting over MultinomialNB, LogisticRegression "
-        f"and RandomForest, Stacking uses LogisticRegression as the meta model, Bagging wraps DecisionTree. "
+        f"Source: the task 3 run, values embedded in app.py. Voting is soft voting over five models (MultinomialNB, "
+        f"LogisticRegression, DecisionTree, RandomForest, KNN), Stacking uses the same five with LogisticRegression as "
+        f"the meta model, Bagging wraps DecisionTree with 50 trees, all as in Part 4 of the notebook. "
         f"Highest sensitivity: {best_ens}."
     ), unsafe_allow_html=True)
